@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { ArrowLeft, ChevronRight, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Plus, X } from 'lucide-react';
 import { back } from '../router';
+import { Note, type Tone } from './Note';
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -12,10 +13,11 @@ export function Button({ variant = 'primary', className, ...p }: ButtonHTMLAttri
       type="button"
       {...p}
       className={cx(
-        'flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-base font-semibold leading-tight',
+        'flex min-h-13 w-full items-center gap-2 rounded-[3px] py-3 text-left text-[1.0625rem] font-bold leading-tight',
+        variant !== 'text' && 'px-4',
         variant === 'primary' && 'bg-accent text-accent-ink active:opacity-85 disabled:bg-sunk disabled:text-muted',
-        variant === 'outline' && 'border border-line-strong active:bg-sunk',
-        variant === 'text' && 'text-accent active:bg-sunk',
+        variant === 'outline' && 'border-[1.5px] border-ink active:bg-sunk',
+        variant === 'text' && 'underline decoration-[1.5px] underline-offset-4 active:bg-sunk',
         className,
       )}
     />
@@ -23,8 +25,11 @@ export function Button({ variant = 'primary', className, ...p }: ButtonHTMLAttri
 }
 
 export function IconButton({ label, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return <button type="button" aria-label={label} title={label} {...p} className={cx('flex size-12 shrink-0 items-center justify-center rounded-full active:bg-sunk', className)} />;
+  return <button type="button" aria-label={label} title={label} {...p} className={cx('flex size-12 shrink-0 items-center justify-center rounded-[3px] active:bg-ink/10', className)} />;
 }
+
+/** Chosen is not the same as „do it“: the colour of the note, while the ink stays with the main action. */
+export const CHOSEN = 'bg-[var(--note,var(--sunk))] outline-[1.5px] outline-ink -outline-offset-[3px]';
 
 export function Chip({ on, children, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { on?: boolean }) {
   return (
@@ -32,7 +37,7 @@ export function Chip({ on, children, className, ...p }: ButtonHTMLAttributes<HTM
       type="button"
       aria-pressed={on}
       {...p}
-      className={cx('flex min-h-12 items-center justify-center gap-1.5 rounded-full border px-4 text-[0.9375rem]', on ? 'border-accent bg-accent-soft font-semibold' : 'border-line-strong active:bg-sunk', className)}
+      className={cx('flex min-h-12 items-center justify-center gap-1.5 rounded-[3px] border-[1.5px] px-4 text-base', on ? `border-ink font-bold ${CHOSEN}` : 'border-line-strong active:bg-sunk', className)}
     >
       {children}
     </button>
@@ -41,14 +46,14 @@ export function Chip({ on, children, className, ...p }: ButtonHTMLAttributes<HTM
 
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-full bg-sunk p-1">
+    <div role="group" aria-label={label} className="flex overflow-hidden rounded-[3px] border-[1.5px] border-ink">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('min-h-11 flex-1 rounded-full px-2 text-[min(0.9375rem,4vw)]', o.value === value ? 'bg-surface font-semibold shadow-sm' : 'text-muted')}
+          className={cx('min-h-11 flex-1 px-2 text-[min(1rem,4.2vw)]', o.value === value ? 'bg-ink font-bold text-bg' : 'active:bg-ink/10')}
         >
           {o.label}
         </button>
@@ -67,7 +72,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
     </div>
   );
 }
-export const inputClass = 'min-h-13 w-full rounded-2xl border border-line-strong bg-surface px-4 text-base placeholder:text-muted';
+export const inputClass = 'min-h-13 w-full rounded-[3px] border-[1.5px] border-line-strong bg-surface px-4 text-base placeholder:text-muted';
 
 export function TextInput({ id, value, onChange, placeholder, autoFocus, maxLength = 80 }: { id?: string; value: string; onChange: (v: string) => void; placeholder?: string; autoFocus?: boolean; maxLength?: number }) {
   return <input id={id} className={inputClass} value={value} placeholder={placeholder} maxLength={maxLength} autoFocus={autoFocus} autoComplete="off" onChange={(e) => onChange(e.target.value)} />;
@@ -103,7 +108,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return (
     <dialog ref={ref} className="sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id={id} className="font-num text-xl font-bold">{title}</h2>
+        <h2 id={id} className="text-xl font-bold">{title}</h2>
         <IconButton label="Schließen" onClick={onClose} className="-mr-2"><X size={22} aria-hidden /></IconButton>
       </div>
       {children}
@@ -111,42 +116,60 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-/** Screens without the bottom navigation. */
-export function SubPage({ title, fallback = '/', action, children }: { title: string; fallback?: string; action?: ReactNode; children: ReactNode }) {
+/** Screens without the bottom navigation. With a `hero` the note carries it, otherwise only the title bar. */
+export function SubPage({ title, fallback = '/', tone, hero, children }: { title: string; fallback?: string; tone?: Tone; hero?: ReactNode; children: ReactNode }) {
+  // Outside the note, so that it stays when the page scrolls.
+  const bar = (
+    <header className={cx('sticky top-0 z-10 -mx-5 flex min-h-16 items-center gap-1 px-2 pt-[env(safe-area-inset-top)]', tone ? 'bg-note' : 'bg-bg')}>
+      <IconButton label="Zurück" onClick={() => back(fallback)}><ArrowLeft size={24} aria-hidden /></IconButton>
+      <h1 className="flex-1 text-xl font-bold leading-tight">{title}</h1>
+    </header>
+  );
   return (
-    <main className="mx-auto min-h-dvh max-w-lg px-5 pb-10">
-      <header className="sticky top-0 z-10 -mx-5 mb-2 flex min-h-16 items-center gap-1 bg-bg px-2 pt-[env(safe-area-inset-top)]">
-        <IconButton label="Zurück" onClick={() => back(fallback)}><ArrowLeft size={24} aria-hidden /></IconButton>
-        <h1 className="flex-1 font-num text-xl font-bold">{title}</h1>
-        {action}
-      </header>
+    <main data-tone={tone} className="mx-auto min-h-dvh max-w-lg overflow-x-clip px-5 pb-10">
+      {bar}
+      {tone ? <Note tone={tone} className="mb-6">{hero}</Note> : <div className="h-2" />}
       {children}
     </main>
   );
 }
 
-export function TabPage({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+/** The four main screens: a note with the title and one number, everything else plain below. */
+export function TabPage({ title, tone, action, hero, children }: { title: string; tone: Tone; action?: ReactNode; hero: ReactNode; children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-lg px-5 pb-36 pt-[env(safe-area-inset-top)]">
-      <header className="flex min-h-18 items-center justify-between">
-        <h1 className="font-num text-[1.625rem] font-bold">{title}</h1>
-        <div className="-mr-3 flex">{action}</div>
-      </header>
+    <main data-tone={tone} className="mx-auto max-w-lg overflow-x-clip px-5 pb-28">
+      <Note tone={tone} className="pt-[env(safe-area-inset-top)]">
+        <header className="flex min-h-16 items-center justify-between">
+          <h1 className="text-xl font-bold">{title}</h1>
+          <div className="-mr-3 flex">{action}</div>
+        </header>
+        {hero}
+      </Note>
       {children}
     </main>
   );
+}
+
+/** The one big number of a screen. */
+export function Figure({ children }: { children: ReactNode }) {
+  return <p className="break-words font-num text-[min(3.75rem,15.5vw)] leading-none text-note-ink">{children}</p>;
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mt-8">
-      <div className="mb-2 flex min-h-8 items-center justify-between gap-3">
-        <h2 className="text-lg font-bold">{title}</h2>
+    <section className="mt-10">
+      <div className="mb-1 flex min-h-8 items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">{title}</h2>
         {action}
       </div>
       {children}
     </section>
   );
+}
+
+/** Something new, at the end of a list. */
+export function AddButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 border-t border-line text-left font-bold active:bg-sunk"><Plus size={24} aria-hidden />{children}</button>;
 }
 
 export function RowLink({ children, value, onClick }: { children: ReactNode; value?: ReactNode; onClick: () => void }) {

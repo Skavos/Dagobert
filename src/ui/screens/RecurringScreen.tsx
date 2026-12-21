@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
 import type { Every, Recurring } from '../../core/types';
 import { centsToInput, euro, euroRound, parseCents } from '../../core/money';
 import { EVERY_LABEL, following, monthlyReserve, yearly, yearlyCosts } from '../../core/recurring';
@@ -8,7 +7,7 @@ import { db } from '../../db/db';
 import { bookDue, newId } from '../../db/repo';
 import { useData } from '../data';
 import { go, useRoute } from '../router';
-import { Button, Chip, Field, inputClass, MoneyInput, Segmented, Sheet, SubPage, TextInput } from '../components/ui';
+import { AddButton, Button, Chip, Field, Figure, inputClass, MoneyInput, Segmented, Sheet, SubPage, TextInput } from '../components/ui';
 import { CategoryIcon } from '../components/icons';
 import { toast } from '../components/toast';
 
@@ -27,22 +26,26 @@ export function RecurringScreen() {
   };
 
   return (
-    <SubPage title="Fixkosten und Abos" fallback="/konten">
-      {total > 0 && <><p className="font-num text-5xl font-bold tracking-tight">{euroRound(total)}</p><p className="mt-1 text-muted">im Jahr, {euroRound(total / 12)} im Monat</p></>}
-      {reserve > 0 && <p className="mt-3">Für jährliche und vierteljährliche Rechnungen: {euroRound(reserve)} im Monat zurücklegen.</p>}
+    <SubPage
+      title="Fixkosten und Abos"
+      fallback="/konten"
+      tone="bank"
+      hero={total > 0 && <div className="pb-5"><Figure>{euroRound(total)}</Figure><p className="mt-3">im Jahr, {euroRound(total / 12)} im Monat</p></div>}
+    >
+      {reserve > 0 && <p>Für jährliche und vierteljährliche Rechnungen: {euroRound(reserve)} im Monat zurücklegen.</p>}
       {rows.length === 0 && <p className="text-muted">Miete, Abos, Gehalt: einmal anlegen, danach bucht die App sie am Stichtag selbst.</p>}
       <ul className="mt-4 divide-y divide-line">
         {rows.map((r) => (
           <li key={r.id}>
             <button type="button" onClick={() => setEdit(r)} className="flex min-h-16 w-full flex-wrap items-center gap-x-3 py-2 text-left active:bg-sunk">
-              <span className="flex size-10 items-center justify-center rounded-full bg-sunk text-muted"><CategoryIcon icon={cats.get(r.categoryId ?? '')?.icon ?? 'repeat'} size={20} /></span>
+              <span className="text-muted"><CategoryIcon icon={cats.get(r.categoryId ?? '')?.icon ?? 'repeat'} size={24} /></span>
               <span className="min-w-0 flex-1 basis-[8rem]"><span className="block truncate font-medium">{r.name}</span><span className="text-sm text-muted">{r.paused ? 'Pausiert' : `${EVERY_LABEL[r.every]}, wieder am ${shortDay(r.next)}`}</span></span>
               <span className="tnum ml-auto text-right"><span className="block font-semibold">{r.type === 'income' ? '+' : ''}{euro(r.cents)}</span>{r.every !== 'year' && r.type === 'expense' && <span className="text-sm text-muted">{euroRound(yearly(r))} im Jahr</span>}</span>
             </button>
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => setEdit({})} className="mt-4 flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong font-semibold active:bg-sunk"><Plus size={20} aria-hidden />Regelmäßige Buchung</button>
+      <AddButton onClick={() => setEdit({})}>Regelmäßige Buchung</AddButton>
       {edit && <Editor r={edit} onClose={close} />}
     </SubPage>
   );

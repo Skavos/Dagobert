@@ -6,7 +6,8 @@ import { addDays, addMonth, monthLabel, monthOf, shortDay } from '../../core/tim
 import { APP_NAME } from '../../config';
 import { useData } from '../data';
 import { go } from '../router';
-import { IconButton, RowLink, Section, TabPage } from '../components/ui';
+import { Band } from '../components/Note';
+import { Figure, IconButton, RowLink, Section, TabPage } from '../components/ui';
 import { CategoryIcon } from '../components/icons';
 
 export function Review() {
@@ -24,15 +25,24 @@ export function Review() {
   const line: Line | null = settings.weeklyLimitCents ? { cents: settings.weeklyLimitCents, label: 'dein Wochenbudget' } : ref && { cents: ref.cents, label: ref.kind === 'typical' ? 'eine typische Woche' : 'so weit reicht dein Einkommen' };
 
   return (
-    <TabPage title="Rückblick">
-      <div className="-mx-3 flex items-center justify-between">
-        <IconButton label="Vorheriger Monat" disabled={month <= first} className="disabled:opacity-30" onClick={() => setMonth(addMonth(month, -1))}><ChevronLeft size={24} aria-hidden /></IconButton>
-        <h2 className="font-semibold" aria-live="polite">{monthLabel(month, today)}</h2>
-        <IconButton label="Nächster Monat" disabled={month >= monthOf(today)} className="disabled:opacity-30" onClick={() => setMonth(addMonth(month, 1))}><ChevronRight size={24} aria-hidden /></IconButton>
-      </div>
-
-      <p className="mt-2 font-num text-5xl font-bold tracking-tight">{euroRound(s.open)}</p>
-      <p className="mt-1 text-muted">für Alltag und Extras</p>
+    <TabPage
+      title="Rückblick"
+      tone="look"
+      action={
+        <>
+          <IconButton label="Vorheriger Monat" disabled={month <= first} className="disabled:opacity-35" onClick={() => setMonth(addMonth(month, -1))}><ChevronLeft size={24} aria-hidden /></IconButton>
+          <IconButton label="Nächster Monat" disabled={month >= monthOf(today)} className="disabled:opacity-35" onClick={() => setMonth(addMonth(month, 1))}><ChevronRight size={24} aria-hidden /></IconButton>
+        </>
+      }
+      hero={
+        <>
+          <h2 className="mb-2 font-bold" aria-live="polite">{monthLabel(month, today)}</h2>
+          <Figure>{euroRound(s.open)}</Figure>
+          <p className="mb-3 mt-3">für Alltag und Extras</p>
+          <div className="-mx-5"><Band /></div>
+        </>
+      }
+    >
       <dl className="mt-4 divide-y divide-line">
         <Line label="Fixkosten" cents={s.fixed} />
         <Line label="Einnahmen" cents={s.income} />
@@ -50,7 +60,7 @@ export function Review() {
                     <span className="text-muted"><CategoryIcon icon={c?.icon} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex justify-between gap-3"><span className="truncate">{c?.name ?? 'Ohne Kategorie'}</span><span className="tnum font-semibold">{euro(r.cents)}</span></span>
-                      <span aria-hidden className="mt-1 block h-2 rounded-r bg-bar" style={{ width: `${Math.max(1, (r.cents / max) * 100)}%` }} />
+                      <span aria-hidden className="mt-1 block h-2 bg-ink" style={{ width: `${Math.max(1, (r.cents / max) * 100)}%` }} />
                     </span>
                   </button>
                 </li>
@@ -103,12 +113,12 @@ function WeekChart({ weeks, line }: { weeks: WeekPoint[]; line: Line | null }) {
   const H = 128;
   return (
     <>
-      <p aria-live="polite" className="mb-3 flex items-baseline justify-between"><span className="text-muted">{shortDay(w.monday)} bis {w.monday === weeks[weeks.length - 1]!.monday ? 'heute' : shortDay(addDays(w.monday, 6))}</span><span className="tnum font-num text-xl font-semibold">{euro(w.cents)}</span></p>
+      <p aria-live="polite" className="mb-3 flex items-baseline justify-between"><span className="text-muted">{shortDay(w.monday)} bis {w.monday === weeks[weeks.length - 1]!.monday ? 'heute' : shortDay(addDays(w.monday, 6))}</span><span className="tnum text-xl font-bold">{euro(w.cents)}</span></p>
       <div className="relative -mx-1" style={{ height: H }}>
         <div className="absolute inset-0 flex items-end border-b border-line-strong">
           {weeks.map((x, k) => (
             <button key={x.monday} type="button" aria-pressed={k === i} aria-label={`Woche ab ${shortDay(x.monday)}: ${euro(x.cents)}`} onClick={() => setI(k)} onMouseEnter={() => setI(k)} className="flex h-full flex-1 items-end justify-center">
-              <span className="w-full max-w-6 rounded-t" style={{ height: Math.max(x.cents > 0 ? 3 : 0, (x.cents / max) * H), background: `var(${x === w ? '--bar' : '--bar-soft'})` }} />
+              <span className="w-full max-w-7" style={{ height: Math.max(x.cents > 0 ? 3 : 0, (x.cents / max) * H), background: `var(${x === w ? '--ink' : '--bar-soft'})` }} />
             </button>
           ))}
         </div>

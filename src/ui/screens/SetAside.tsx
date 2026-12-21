@@ -4,6 +4,7 @@ import { goalWords, savingRoute } from '../../core/stats';
 import { deleteTx, newId, saveTx } from '../../db/repo';
 import { useData } from '../data';
 import { go } from '../router';
+import { Band } from '../components/Note';
 import { Button, Field, MoneyInput, SubPage } from '../components/ui';
 import { toast } from '../components/toast';
 
@@ -30,13 +31,13 @@ export function SetAside({ cents: offered, fallback }: { cents: number; fallback
   };
 
   return (
-    <SubPage title={forGoal ? `Für „${forGoal.name}“ zurücklegen?` : 'Geld zurücklegen?'} fallback={fallback}>
-      <p className="mb-6 text-muted">Du hast es nicht ausgegeben. Auf dem Sparkonto bleibt es dabei.</p>
+    <SubPage title={forGoal ? `Für „${forGoal.name}“ zurücklegen?` : 'Geld zurücklegen?'} fallback={fallback} tone="bank">
+      <p className="mb-6">Du hast es nicht ausgegeben. Auf dem Sparkonto bleibt es dabei.</p>
       <Field label="Betrag" hint={`Von ${route.from.name} auf ${route.to.name}`}>{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
       {forGoal && !settings.hideBalances && cents > 0 && (
         <div className="mt-6">
-          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-bar-soft"><div className="h-full rounded-full bg-bar" style={{ width: `${Math.min(100, ((saved + cents) / forGoal.cents) * 100)}%` }} /></div>
-          <p className="mt-2 text-muted" aria-live="polite">Danach {goalWords(saved + cents, forGoal.cents).replace(/^./, (c) => c.toLowerCase())}</p>
+          <Band value={(saved + cents) / forGoal.cents} />
+          <p className="mt-2" aria-live="polite">Danach {goalWords(saved + cents, forGoal.cents).replace(/^./, (c) => c.toLowerCase())}</p>
         </div>
       )}
       <p className="mt-6">Überweise den Betrag auch in deiner Bank-App. Hier wird er nur eingetragen.</p>

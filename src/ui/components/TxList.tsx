@@ -25,8 +25,8 @@ function TxRow({ tx }: { tx: Tx }) {
   return (
     <li>
       <button type="button" onClick={() => go(`/buchung/${encodeURIComponent(tx.id)}`)} className="flex min-h-15 w-full flex-wrap items-center gap-x-3 py-2 text-left active:bg-sunk">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sunk text-muted">
-          {cat ? <CategoryIcon icon={cat.icon} size={20} /> : acc ? <AccountIcon kind={acc.kind} size={20} /> : <CategoryIcon icon="tag" size={20} />}
+        <span className="flex shrink-0 text-muted">
+          {cat ? <CategoryIcon icon={cat.icon} size={24} /> : acc ? <AccountIcon kind={acc.kind} size={24} /> : <CategoryIcon icon="tag" size={24} />}
         </span>
         <span className="min-w-0 flex-1 basis-[7rem]">
           <span className="block truncate font-medium">{title}</span>
@@ -37,7 +37,7 @@ function TxRow({ tx }: { tx: Tx }) {
             {tx.recurringId && <Repeat size={13} className="ml-1" aria-label="automatisch gebucht" />}
           </span>
         </span>
-        <span className={`tnum ml-auto shrink-0 font-semibold ${tx.type === 'expense' ? '' : 'text-muted'}`}>{amount}</span>
+        <span className={`tnum ml-auto shrink-0 text-[1.0625rem] font-bold ${tx.type === 'expense' ? '' : 'text-muted'}`}>{amount}</span>
       </button>
     </li>
   );
@@ -52,7 +52,7 @@ export function TxList({ txs }: { txs: Tx[] }) {
     <>
       {[...days].map(([day, list]) => (
         <section key={day} className="mt-4 first:mt-0">
-          <h2 className="text-sm font-semibold text-muted">{dayLabel(day, today)}</h2>
+          <h2 className="mb-1 text-sm text-muted">{dayLabel(day, today)}</h2>
           <ul className="divide-y divide-line">{list.map((t) => <TxRow key={t.id} tx={t} />)}</ul>
         </section>
       ))}

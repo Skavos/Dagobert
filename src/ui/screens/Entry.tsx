@@ -7,7 +7,8 @@ import { addDays, dayLabel, shortDay, weekStart } from '../../core/time';
 import { deleteTx, newId, saveTx } from '../../db/repo';
 import { useData } from '../data';
 import { back, go } from '../router';
-import { Button, Chip, IconButton, Segmented, Sheet } from '../components/ui';
+import { Note } from '../components/Note';
+import { Button, Chip, CHOSEN, IconButton, Segmented, Sheet } from '../components/ui';
 import { AccountIcon, CategoryIcon } from '../components/icons';
 import { toast } from '../components/toast';
 
@@ -111,7 +112,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
     return (
       <main className="mx-auto flex min-h-dvh max-w-lg flex-col px-5 pb-6">
         <Header onRemove={remove} />
-        <p className="mt-8 font-num text-5xl font-bold">{euro(old.cents)}</p>
+        <p className="mt-8 font-num text-5xl">{euro(old.cents)}</p>
         <p className="mt-3 text-muted">{account?.kind === 'invest' ? 'Wertänderung' : 'Kontostand abgeglichen'} · {account?.name} · {dayLabel(old.day, today)}</p>
         <div className="flex-1" />
         <Button variant="outline" onClick={() => back()}>Zurück</Button>
@@ -120,7 +121,8 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
   }
 
   return (
-    <main className="mx-auto flex h-dvh max-w-lg flex-col overflow-y-auto px-4 pb-[max(12px,env(safe-area-inset-bottom))]">
+    <main data-tone={type === 'expense' ? 'week' : type === 'income' ? 'look' : 'bank'} className="mx-auto flex h-dvh max-w-lg flex-col overflow-y-auto overflow-x-clip px-5 pb-[max(12px,env(safe-area-inset-bottom))]">
+      <Note tone={type === 'expense' ? 'week' : type === 'income' ? 'look' : 'bank'} className="shrink-0">
       <Header {...(old ? { onRemove: remove } : {})}>
         <Segmented
           label="Art der Buchung"
@@ -130,11 +132,12 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
         />
       </Header>
 
-      <output aria-label="Betrag" className={`block shrink-0 py-3 text-center font-num text-[min(3.25rem,14vw)] font-bold leading-none tracking-tight ${amount ? '' : 'text-muted'}`}>
+      <output aria-label="Betrag" className={`block pb-4 pt-4 font-num text-[min(3.75rem,15.5vw)] leading-none ${amount ? 'text-note-ink' : 'opacity-60'}`}>
         {(amount || '0').replace(/^\d+/, (s) => Number(s).toLocaleString('de-DE'))} €
       </output>
+      </Note>
 
-      <div className="min-h-36 flex-1 overflow-y-auto py-1">
+      <div className="-mx-1 min-h-36 flex-1 overflow-y-auto py-2">
         {type === 'transfer' ? (
           <div className="space-y-3 px-1 pt-2">
             <PickRow label="Von" value={account?.name} onClick={() => setSheet('account')} />
@@ -151,21 +154,21 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
         )}
       </div>
 
-      <div className="flex shrink-0 gap-2 overflow-x-auto py-2 [scrollbar-width:none]">
+      <div className="-mx-5 flex shrink-0 gap-2 overflow-x-auto px-5 py-2 [scrollbar-width:none]">
         <Chip className="shrink-0 !px-3.5" onClick={() => setSheet('date')}><CalendarDays size={18} aria-hidden />{day === today ? 'Heute' : day === addDays(today, -1) ? 'Gestern' : shortDay(day)}</Chip>
         {type !== 'transfer' && <Chip className="shrink-0 !px-3.5" onClick={() => setSheet('account')}>{account && <AccountIcon kind={account.kind} size={18} />}{account?.name}</Chip>}
         <Chip className="max-w-48 shrink-0 !px-3.5" onClick={() => setSheet('note')}><MessageSquareText size={18} className="shrink-0" aria-hidden /><span className="truncate">{note || 'Notiz'}</span></Chip>
         {old && type === 'expense' && <Chip className="shrink-0 !px-3.5" onClick={() => setSheet('worth')}>{worth ? { yes: 'Gelohnt', mixed: 'Geht so', no: 'Nicht gelohnt' }[worth] : 'Gelohnt?'}</Chip>}
       </div>
 
-      <div className="grid shrink-0 grid-cols-3 gap-1.5 pb-3">
+      <div className="-mx-5 mb-3 grid shrink-0 grid-cols-3 border-t border-line">
         {KEYS.map((k) => (
           <button
             key={k}
             type="button"
             aria-label={k === 'back' ? 'Letzte Ziffer löschen' : k === ',' ? 'Komma' : k}
             onClick={() => setAmount((v) => pressKey(v, k))}
-            className="flex h-[clamp(44px,6.4dvh,56px)] items-center justify-center rounded-2xl bg-surface font-num text-2xl font-medium active:bg-sunk"
+            className="flex h-[clamp(44px,6.4dvh,56px)] items-center justify-center border-b border-r border-line font-num text-2xl active:bg-sunk nth-[3n]:border-r-0"
           >
             {k === 'back' ? <Delete size={24} strokeWidth={1.75} aria-hidden /> : k}
           </button>
@@ -177,7 +180,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
         <Sheet title={sheet === 'to' ? 'Auf welches Konto?' : type === 'transfer' ? 'Von welchem Konto?' : 'Welches Konto?'} onClose={() => setSheet(null)}>
           <div className="space-y-2">
             {open.map((a) => (
-              <Chip key={a.id} on={a.id === (sheet === 'to' ? toAccountId : accountId)} className="w-full !justify-start !rounded-2xl" onClick={() => { (sheet === 'to' ? setTo : setAccount)(a.id); setSheet(null); }}>
+              <Chip key={a.id} on={a.id === (sheet === 'to' ? toAccountId : accountId)} className="w-full !justify-start" onClick={() => { (sheet === 'to' ? setTo : setAccount)(a.id); setSheet(null); }}>
                 <AccountIcon kind={a.kind} />{a.name}
               </Chip>
             ))}
@@ -193,7 +196,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
             })}
           </div>
           <label className="mt-4 block text-[0.9375rem] font-semibold">Anderer Tag
-            <input type="date" max={today} value={day} onChange={(e) => e.target.value && e.target.value <= today && setDay(e.target.value)} className="mt-1.5 min-h-13 w-full rounded-2xl border border-line-strong bg-surface px-4 font-normal" />
+            <input type="date" max={today} value={day} onChange={(e) => e.target.value && e.target.value <= today && setDay(e.target.value)} className="mt-1.5 min-h-13 w-full rounded-[3px] border-[1.5px] border-line-strong bg-surface px-4 font-normal" />
           </label>
           <Button className="mt-5" onClick={() => setSheet(null)}>Übernehmen</Button>
         </Sheet>
@@ -201,7 +204,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
       {sheet === 'note' && (
         <Sheet title="Notiz" onClose={() => setSheet(null)}>
           <form onSubmit={(e) => { e.preventDefault(); setSheet(null); }}>
-            <input autoFocus aria-label="Notiz" value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="Zum Beispiel: Mittag mit Kollegen" className="min-h-13 w-full rounded-2xl border border-line-strong bg-surface px-4 placeholder:text-muted" />
+            <input autoFocus aria-label="Notiz" value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="Zum Beispiel: Mittag mit Kollegen" className="min-h-13 w-full rounded-[3px] border-[1.5px] border-line-strong bg-surface px-4 placeholder:text-muted" />
             <Button type="submit" className="mt-4">Übernehmen</Button>
           </form>
         </Sheet>
@@ -221,7 +224,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
 
 function Header({ children, onRemove }: { children?: React.ReactNode; onRemove?: () => void }) {
   return (
-    <header className="-mx-2 flex shrink-0 items-center gap-1 pt-[max(8px,env(safe-area-inset-top))]">
+    <header className="-mx-3 flex shrink-0 items-center gap-1 pt-[max(8px,env(safe-area-inset-top))]">
       <h1 className="sr-only">{onRemove ? 'Buchung ändern' : 'Neue Buchung'}</h1>
       <IconButton label="Abbrechen" onClick={() => back()}><X size={24} aria-hidden /></IconButton>
       <div className="flex-1">{children}</div>
@@ -232,7 +235,7 @@ function Header({ children, onRemove }: { children?: React.ReactNode; onRemove?:
 
 function PickRow({ label, value, onClick }: { label: string; value: string | undefined; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-4 rounded-2xl border border-line-strong px-4 text-left active:bg-sunk">
+    <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-4 rounded-[3px] border-[1.5px] border-line-strong px-4 text-left active:bg-sunk">
       <span className="w-12 text-muted">{label}</span>
       <span className={value ? 'font-semibold' : 'text-muted'}>{value ?? 'Konto wählen'}</span>
     </button>
@@ -249,7 +252,7 @@ function Grid({ items, value, onPick, label }: { items: { id: string; name: stri
           type="button"
           aria-pressed={c.id === value}
           onClick={() => onPick(c.id)}
-          className={`flex min-h-17 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1.5 text-center text-[min(0.8125rem,4vw)] ${c.id === value ? 'bg-accent font-semibold text-accent-ink' : 'active:bg-sunk'}`}
+          className={`flex min-h-17 flex-col items-center justify-center gap-1 rounded-[3px] px-0.5 py-1.5 text-center text-[min(0.875rem,3.6vw)] ${c.id === value ? `font-bold ${CHOSEN}` : 'active:bg-sunk'}`}
         >
           <CategoryIcon icon={c.icon} />
           <span className="line-clamp-2 w-full hyphens-auto break-words leading-tight">{c.name}</span>

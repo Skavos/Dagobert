@@ -49,8 +49,8 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0f1513',
-        theme_color: '#0f1513',
+        background_color: '#17111f',
+        theme_color: '#17111f',
         icons: [icon('icon-192.png', '192x192'), icon('icon-512.png', '512x512'), icon('icon-maskable-512.png', '512x512', 'maskable')],
         shortcuts: [
           { name: 'Ausgabe eintragen', short_name: 'Ausgabe', url: `${base}?neu=ausgabe`, icons: [icon('icon-192.png', '192x192')] },

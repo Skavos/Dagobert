@@ -7,9 +7,9 @@ import { addDays, DAY_MS, shortDay, weekStart } from '../../core/time';
 import { updateSettings } from '../../db/repo';
 import { useData } from '../data';
 import { go } from '../router';
-import { Button, IconButton, Section, TabPage } from '../components/ui';
+import { Button, Figure, IconButton, Section, TabPage } from '../components/ui';
 import { TxList } from '../components/TxList';
-import { Coin } from '../components/Coin';
+import { Band, Rosette } from '../components/Note';
 import { PlanLine } from '../components/Plan';
 
 export function Home() {
@@ -21,25 +21,28 @@ export function Home() {
   const recent = txs.filter((t) => t.day >= addDays(today, -6) && t.day <= today).slice(0, 12);
 
   return (
-    <TabPage title="Diese Woche" action={<IconButton label="Einstellungen" onClick={() => go('/einstellungen')}><Gear size={24} strokeWidth={1.75} aria-hidden /></IconButton>}>
-      <p className="font-num text-[min(3.5rem,14.5vw)] font-bold leading-none tracking-tight">{euro(spent)}</p>
-      {limit ? (
+    <TabPage
+      title="Diese Woche"
+      tone="week"
+      action={<IconButton label="Einstellungen" onClick={() => go('/einstellungen')}><Gear size={24} strokeWidth={1.75} aria-hidden /></IconButton>}
+      hero={
         <>
-          <div aria-hidden className="mt-4 h-2 overflow-hidden rounded-full bg-bar-soft">
-            <div className="h-full rounded-full bg-bar" style={{ width: `${Math.min(100, (spent / limit) * 100)}%` }} />
-          </div>
-          <p className="mt-2 text-muted">{frameWords(spent, limit)}</p>
+          <Figure>{euro(spent)}</Figure>
+          <p className="mb-3 mt-3">
+            {limit ? frameWords(spent, limit)
+              : ref ? (ref.kind === 'typical' ? `Eine typische Woche kostet dich etwa ${euroRound(ref.cents)}.` : `Dein Einkommen reicht für etwa ${euroRound(ref.cents)} pro Woche.`)
+              : `Alltag und Extras seit Montag, ${shortDay(monday)}`}
+          </p>
+          <div className="-mx-5"><Band value={limit ? spent / limit : undefined} /></div>
         </>
-      ) : (
-        <p className="mt-3 text-muted">{ref ? (ref.kind === 'typical' ? `Eine typische Woche kostet dich etwa ${euroRound(ref.cents)}.` : `Dein Einkommen reicht für etwa ${euroRound(ref.cents)} pro Woche.`) : `Alltag und Extras seit Montag, ${shortDay(monday)}`}</p>
-      )}
-
+      }
+    >
       <Prompt />
 
       <Button variant="outline" className="mt-6" onClick={() => go('/wunsch')}>Ich überlege, etwas zu kaufen</Button>
       <PlanLine />
 
-      <Section title="Zuletzt" action={txs.length > 0 && <button type="button" onClick={() => go('/buchungen')} className="-mr-2 min-h-12 px-2 font-semibold text-accent">Alle</button>}>
+      <Section title="Zuletzt" action={txs.length > 0 && <button type="button" onClick={() => go('/buchungen')} className="-mr-2 min-h-12 px-2 font-bold underline decoration-[1.5px] underline-offset-4">Alle</button>}>
         {recent.length ? <TxList txs={recent} /> : <p className="text-muted">Noch nichts eingetragen. Mit dem + trägst du deine nächste Ausgabe ein.</p>}
       </Section>
     </TabPage>
@@ -54,8 +57,8 @@ function Prompt() {
   const ready = wishes.filter((w) => isReady(w, now)).sort((a, b) => a.decideAt - b.decideAt)[0];
   if (ready) {
     return (
-      <Card onOpen={() => go(`/wunsch/${ready.id}`)} action="Entscheiden" icon={<Coin ripe={1} />}>
-        <strong className="block">Willst du es noch?</strong>{wishLine(ready)}
+      <Card onOpen={() => go(`/wunsch/${ready.id}`)} action="Entscheiden" icon={<Rosette id={ready.id} ripe={1} size={64} />}>
+        <strong className="block text-lg leading-snug">Willst du es noch?</strong>{wishLine(ready)}
       </Card>
     );
   }
@@ -64,7 +67,7 @@ function Prompt() {
     const seen = () => updateSettings({ welcomeBackAt: Date.now() });
     return (
       <Card onOpen={() => { void seen(); go('/konten'); }} action="Kontostand prüfen" onDismiss={seen}>
-        <strong className="block">Schön, dass du wieder da bist.</strong>Du musst nichts nachtragen. Prüfe nur kurz deinen Kontostand.
+        <strong className="block text-lg leading-snug">Schön, dass du wieder da bist.</strong>Du musst nichts nachtragen. Prüfe nur kurz deinen Kontostand.
       </Card>
     );
   }
@@ -72,7 +75,7 @@ function Prompt() {
   if (week && (settings.checkedWeek ?? '') < week && (toRate(txs, cats, today).length > 0 || weekSpend(txs, cats, week) > 0)) {
     return (
       <Card onOpen={() => go('/woche')} action="Zurückblicken" onDismiss={() => updateSettings({ checkedWeek: week })}>
-        <strong className="block">Wochenrückblick</strong>Was hat sich gelohnt? Dauert etwa eine Minute.
+        <strong className="block text-lg leading-snug">Wochenrückblick</strong>Was hat sich gelohnt? Dauert etwa eine Minute.
       </Card>
     );
   }
@@ -80,7 +83,7 @@ function Prompt() {
     const seen = () => updateSettings({ budgetHintSeen: true });
     return (
       <Card onOpen={() => { void seen(); go('/einstellungen?budget'); }} action="Wochenbudget festlegen" onDismiss={seen}>
-        <strong className="block">Jetzt kennst du deine Wochen.</strong>Eine typische kostet etwa {euroRound(d.typical)}. Willst du dir ein Budget setzen?
+        <strong className="block text-lg leading-snug">Jetzt kennst du deine Wochen.</strong>Eine typische kostet etwa {euroRound(d.typical)}. Willst du dir ein Budget setzen?
       </Card>
     );
   }
@@ -89,7 +92,7 @@ function Prompt() {
   if ((since === null && txs.length >= 20) || (since !== null && since > 30 * DAY_MS)) {
     return (
       <Card onOpen={() => go('/einstellungen')} action="Backup machen" onDismiss={() => updateSettings({ backupHintAt: Date.now() })}>
-        <strong className="block">Backup</strong>Deine Daten liegen nur auf diesem Handy.
+        <strong className="block text-lg leading-snug">Backup</strong>Deine Daten liegen nur auf diesem Handy.
       </Card>
     );
   }
@@ -98,13 +101,13 @@ function Prompt() {
 
 function Card({ children, action, onOpen, onDismiss, icon }: { children: ReactNode; action: string; onOpen: () => void; onDismiss?: () => unknown; icon?: ReactNode }) {
   return (
-    <aside className="mt-6 rounded-3xl bg-surface p-5">
-      <div className="flex items-start gap-3">
+    <aside className="mt-6 border-b border-line pb-6">
+      <div className="flex items-center gap-4">
         {icon}
         <p className="min-w-0 flex-1 break-words">{children}</p>
-        {onDismiss && <IconButton label="Ausblenden" onClick={onDismiss} className="-mr-3 -mt-3 text-muted"><X size={20} aria-hidden /></IconButton>}
+        {onDismiss && <IconButton label="Ausblenden" onClick={onDismiss} className="-mr-3 -mt-2 self-start text-muted"><X size={22} aria-hidden /></IconButton>}
       </div>
-      <button type="button" onClick={onOpen} className="mt-3 min-h-12 w-full rounded-2xl bg-accent-soft px-4 font-semibold">{action}</button>
+      <Button className="mt-4" onClick={onOpen}>{action}</Button>
     </aside>
   );
 }

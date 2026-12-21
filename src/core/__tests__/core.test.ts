@@ -115,8 +115,8 @@ describe('pause', () => {
   it('waits at least a day, longer for more money', () => {
     expect([0, 4999, 5000, 19999, 20000, 100000].map(P.defaultWait)).toEqual([1, 1, 3, 3, 7, 30]);
   });
-  it('ripens from copper to patina', () => {
-    expect([P.patina(w, -5), P.patina(w, 1.5 * 86_400_000), P.patina(w, 9e9)]).toEqual([0, 0.5, 1]);
+  it('ripens while it waits', () => {
+    expect([P.ripeness(w, -5), P.ripeness(w, 1.5 * 86_400_000), P.ripeness(w, 9e9)]).toEqual([0, 0.5, 1]);
     expect(P.waitLabel(w, 0)).toBe('noch 3 Tage');
     expect(P.waitLabel(w, -59_000)).toBe('noch 3 Tage');
     expect(P.waitLabel(w, 2 * 86_400_000)).toBe('noch 24 Stunden');

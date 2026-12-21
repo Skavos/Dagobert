@@ -11,7 +11,7 @@ import { useData } from '../data';
 import { importIvyFile, restoreFile, saveBackup, saveCsv } from '../files';
 import { go, useRoute } from '../router';
 import { getTheme, setTheme, type ThemeChoice } from '../theme';
-import { Button, Chip, Field, IconButton, inputClass, MoneyInput, RowLink, Section, Segmented, Sheet, SubPage, TextInput } from '../components/ui';
+import { Button, Chip, CHOSEN, Field, IconButton, inputClass, MoneyInput, RowLink, Section, Segmented, Sheet, SubPage, TextInput } from '../components/ui';
 import { AmountSheet, WageSheet } from '../components/AmountSheet';
 import { CATEGORY_ICONS, CategoryIcon, ICON_LABEL } from '../components/icons';
 import { toast } from '../components/toast';
@@ -171,7 +171,7 @@ function CategoryEditor({ c, onClose }: { c: Partial<Category>; onClose: () => v
         <div role="group" aria-label="Gruppe" className="grid grid-cols-2 gap-2">{(Object.keys(GROUP_LABEL) as CategoryGroup[]).map((g) => <Chip key={g} on={g === group} onClick={() => setGroup(g)}>{GROUP_LABEL[g]}</Chip>)}</div>
         <div role="group" aria-label="Symbol" className="grid grid-cols-6 gap-1">
           {Object.keys(CATEGORY_ICONS).map((k) => (
-            <button key={k} type="button" aria-label={ICON_LABEL[k]} aria-pressed={k === icon} onClick={() => setIcon(k)} className={`flex min-h-12 items-center justify-center rounded-xl ${k === icon ? 'bg-accent text-accent-ink' : 'active:bg-sunk'}`}><CategoryIcon icon={k} /></button>
+            <button key={k} type="button" aria-label={ICON_LABEL[k]} aria-pressed={k === icon} onClick={() => setIcon(k)} className={`flex min-h-12 items-center justify-center rounded-[3px] ${k === icon ? CHOSEN : 'active:bg-sunk'}`}><CategoryIcon icon={k} /></button>
           ))}
         </div>
         <Button disabled={!name.trim()} onClick={save}>Speichern</Button>

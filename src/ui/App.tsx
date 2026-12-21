@@ -16,19 +16,19 @@ import { WeekCheck } from './screens/WeekCheck';
 import { SetAside } from './screens/SetAside';
 
 const TABS = [
-  { path: '', label: 'Start', Icon: House },
-  { path: 'warten', label: 'Wünsche', Icon: Hourglass },
+  { path: '', label: 'Start', Icon: House, tone: 'week' },
+  { path: 'warten', label: 'Wünsche', Icon: Hourglass, tone: 'wish' },
   null,
-  { path: 'rueckblick', label: 'Rückblick', Icon: ChartNoAxesColumn },
-  { path: 'konten', label: 'Konten', Icon: WalletCards },
+  { path: 'rueckblick', label: 'Rückblick', Icon: ChartNoAxesColumn, tone: 'look' },
+  { path: 'konten', label: 'Konten', Icon: WalletCards, tone: 'bank' },
 ] as const;
 
 function Nav({ active }: { active: string }) {
   const { wishes, now } = useData();
   const ready = wishes.some((w) => isReady(w, now));
   return (
-    <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto grid h-18 max-w-lg grid-cols-5 items-center px-1">
+    <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-ink bg-bg pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid h-17 max-w-lg grid-cols-5">
         {TABS.map((t) =>
           t ? (
             <button
@@ -36,14 +36,15 @@ function Nav({ active }: { active: string }) {
               type="button"
               aria-current={active === t.path ? 'page' : undefined}
               onClick={() => active !== t.path && go(`/${t.path}`, { replace: active !== '' })}
-              className={`flex h-full flex-col items-center justify-center gap-1 text-[min(0.8125rem,3.6vw)] ${active === t.path ? 'font-bold text-accent' : 'text-muted'}`}
+              data-tone={t.tone}
+              className={`flex h-full flex-col items-center justify-center gap-1 text-[min(0.875rem,3.7vw)] ${active === t.path ? 'bg-note font-bold text-note-ink' : 'text-muted'}`}
             >
               <t.Icon size={24} strokeWidth={active === t.path ? 2.25 : 1.75} aria-hidden />
               <span>{t.label}{t.path === 'warten' && ready && <span className="sr-only">, bereit zur Entscheidung</span>}</span>
             </button>
           ) : (
-            <button key="plus" type="button" aria-label="Ausgabe eintragen" onClick={() => go('/neu')} className="mx-auto flex size-15 -translate-y-3 items-center justify-center rounded-full bg-accent text-accent-ink shadow-lg active:opacity-85">
-              <Plus size={30} aria-hidden />
+            <button key="plus" type="button" aria-label="Ausgabe eintragen" onClick={() => go('/neu')} className="flex h-full items-center justify-center bg-accent text-accent-ink active:opacity-85">
+              <Plus size={32} aria-hidden />
             </button>
           ),
         )}

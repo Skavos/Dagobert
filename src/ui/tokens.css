@@ -1,64 +1,103 @@
 /*
- * Kupfer & Patina. Fresh copper is a wish that is still new; patina is what time makes of it.
- * Accent = patina (what you do), copper = waiting. No red for spending, no green for „good“.
+ * „Geldschein“: one ink, four notes. Cards made money invisible; the app prints it again.
+ * Every area has its own note (yellow week, pink wishes, green look back, blue accounts), the ink
+ * and the type stay the same. No red, and no colour that says „good“ or „bad“ about spending.
  * Every text/background pair is checked in __tests__/contrast.test.ts.
  */
 :root {
   color-scheme: light;
-  --bg: #f1f4f1;
-  --surface: #ffffff;
-  --sunk: #e4eae6;
-  --ink: #15201c;
-  --muted: #414d47;
-  --line: #d6ded9;
-  --line-strong: #71807a;
-  --accent: #17614f;
-  --accent-ink: #ffffff;
-  --accent-soft: #d8eae3;
-  --copper: #93461b;
-  --copper-soft: #f6e6db;
-  --coin-new: #c56f3d;
-  --coin-old: #43917d;
-  --bar: #2f7d69;
-  --bar-soft: #cfded8;
+  --bg: #eef0ec;
+  --surface: #fbfcfa;
+  --sunk: #e0e3df;
+  --ink: #231433;
+  --muted: #4b3f58;
+  --line: #cdd0cf;
+  --line-strong: #7a7085;
+  --accent: #231433;
+  --accent-ink: #fbfcfa;
+  --bar-soft: #bdb8c6;
+  --week: #f4bd2f;
+  --week-ink: #231433;
+  --week-line: #bd8000;
+  --wish: #f0b1c1;
+  --wish-ink: #231433;
+  --wish-line: #bb5b78;
+  --look: #bcd86f;
+  --look-ink: #231433;
+  --look-line: #74951f;
+  --bank: #a5c9ea;
+  --bank-ink: #231433;
+  --bank-line: #4b7eb0;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #0f1513;
-    --surface: #1a2220;
-    --sunk: #0a0f0d;
-    --ink: #e8efeb;
-    --muted: #afbcb6;
-    --line: #2a3531;
-    --line-strong: #6d7d76;
-    --accent: #7ccdb6;
-    --accent-ink: #06231b;
-    --accent-soft: #17382f;
-    --copper: #eba67c;
-    --copper-soft: #38241a;
-    --coin-new: #cd7a48;
-    --coin-old: #5fb39d;
-    --bar: #55a893;
-    --bar-soft: #24443b;
+    --bg: #17111f;
+    --surface: #221a2d;
+    --sunk: #0f0a15;
+    --ink: #f2edf5;
+    --muted: #c0b6ca;
+    --line: #3a2f49;
+    --line-strong: #85789a;
+    --accent: #f4bd2f;
+    --accent-ink: #231433;
+    --bar-soft: #54476a;
+    --week: #30240c;
+    --week-ink: #f4bd2f;
+    --week-line: #80631f;
+    --wish: #351b28;
+    --wish-ink: #f0b1c1;
+    --wish-line: #8c5265;
+    --look: #232c11;
+    --look-ink: #bcd86f;
+    --look-line: #62772f;
+    --bank: #15293d;
+    --bank-ink: #a5c9ea;
+    --bank-line: #476c92;
   }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0f1513;
-  --surface: #1a2220;
-  --sunk: #0a0f0d;
-  --ink: #e8efeb;
-  --muted: #afbcb6;
-  --line: #2a3531;
-  --line-strong: #6d7d76;
-  --accent: #7ccdb6;
-  --accent-ink: #06231b;
-  --accent-soft: #17382f;
-  --copper: #eba67c;
-  --copper-soft: #38241a;
-  --coin-new: #cd7a48;
-  --coin-old: #5fb39d;
-  --bar: #55a893;
-  --bar-soft: #24443b;
+  --bg: #17111f;
+  --surface: #221a2d;
+  --sunk: #0f0a15;
+  --ink: #f2edf5;
+  --muted: #c0b6ca;
+  --line: #3a2f49;
+  --line-strong: #85789a;
+  --accent: #f4bd2f;
+  --accent-ink: #231433;
+  --bar-soft: #54476a;
+  --week: #30240c;
+  --week-ink: #f4bd2f;
+  --week-line: #80631f;
+  --wish: #351b28;
+  --wish-ink: #f0b1c1;
+  --wish-line: #8c5265;
+  --look: #232c11;
+  --look-ink: #bcd86f;
+  --look-line: #62772f;
+  --bank: #15293d;
+  --bank-ink: #a5c9ea;
+  --bank-line: #476c92;
+}
+[data-tone='week'] {
+  --note: var(--week);
+  --note-ink: var(--week-ink);
+  --note-line: var(--week-line);
+}
+[data-tone='wish'] {
+  --note: var(--wish);
+  --note-ink: var(--wish-ink);
+  --note-line: var(--wish-line);
+}
+[data-tone='look'] {
+  --note: var(--look);
+  --note-ink: var(--look-ink);
+  --note-line: var(--look-line);
+}
+[data-tone='bank'] {
+  --note: var(--bank);
+  --note-ink: var(--bank-ink);
+  --note-line: var(--bank-line);
 }

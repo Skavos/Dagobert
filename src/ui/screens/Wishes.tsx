@@ -2,16 +2,16 @@ import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { Wish, WishReason } from '../../core/types';
 import { euro, euroRound, parseCents } from '../../core/money';
-import { defaultWait, isReady, patina, priceFacts, reasonInsight, reasonLabel, REASONS, waitLabel, WAIT_OPTIONS, wishStats } from '../../core/pause';
+import { defaultWait, isReady, ripeness, priceFacts, reasonInsight, reasonLabel, REASONS, waitLabel, WAIT_OPTIONS, wishStats } from '../../core/pause';
 import { savingRoute } from '../../core/stats';
 import { dayKey, dayLabel } from '../../core/time';
 import { addWish, dropWish, extendWish, newId } from '../../db/repo';
 import { db } from '../../db/db';
 import { useData } from '../data';
 import { go } from '../router';
-import { Button, Chip, Field, MoneyInput, Section, SubPage, TabPage, TextInput } from '../components/ui';
+import { Button, Chip, Field, Figure, MoneyInput, Section, SubPage, TabPage, TextInput } from '../components/ui';
 import { WageSheet } from '../components/AmountSheet';
-import { Coin } from '../components/Coin';
+import { Band, Rosette } from '../components/Note';
 import { toast } from '../components/toast';
 
 /** Not buying becomes real when the money moves – if there is a savings account for it. */
@@ -35,18 +35,31 @@ export function Wishes() {
   const insight = reasonInsight(wishes);
 
   return (
-    <TabPage title="Wünsche">
-      {wishes.length === 0 && <p className="mb-5 text-muted">Etwas entdeckt? Trag es hier ein, statt es gleich zu kaufen. Später fragt die App, ob du es noch willst.</p>}
-      <Button onClick={() => go('/wunsch')}>Neuer Wunsch</Button>
+    <TabPage
+      title="Wünsche"
+      tone="wish"
+      hero={
+        <>
+          {open.length > 0 && <Figure>{euroRound(open.reduce((sum, w) => sum + w.cents, 0))}</Figure>}
+          <p className="mb-3 mt-3">
+            {open.length > 0 ? (open.length === 1 ? 'Ein Wunsch wartet.' : `${open.length} Wünsche warten.`)
+              : wishes.length === 0 ? 'Etwas entdeckt? Trag es hier ein, statt es gleich zu kaufen. Später fragt die App, ob du es noch willst.'
+              : 'Gerade wartet nichts.'}
+          </p>
+          <div className="-mx-5"><Band /></div>
+        </>
+      }
+    >
+      <Button className="mt-6" onClick={() => go('/wunsch')}>Neuer Wunsch</Button>
 
       {open.length > 0 && (
-        <ul className="mt-6 space-y-2">
+        <ul className="mt-4 divide-y divide-line">
           {open.map((w) => (
             <li key={w.id}>
-              <button type="button" onClick={() => go(`/wunsch/${w.id}`)} className="flex min-h-19 w-full flex-wrap items-center gap-x-4 rounded-3xl bg-surface px-4 py-3 text-left active:bg-sunk">
-                <Coin ripe={patina(w, now)} />
+              <button type="button" onClick={() => go(`/wunsch/${w.id}`)} className="flex min-h-20 w-full flex-wrap items-center gap-x-4 py-3 text-left active:bg-sunk">
+                <Rosette id={w.id} ripe={ripeness(w, now)} />
                 <span className="min-w-0 flex-1 basis-[7rem]">
-                  <span className="block truncate font-semibold">{w.name}</span>
+                  <span className="block truncate font-bold">{w.name}</span>
                   <span className="text-sm text-muted">{isReady(w, now) ? 'Willst du es noch?' : waitLabel(w, now)}</span>
                 </span>
                 <span className="tnum ml-auto font-semibold">{euro(w.cents)}</span>
@@ -107,7 +120,7 @@ export function WishNew(props: { name: string; link: string }) {
   };
 
   return (
-    <SubPage title="Was möchtest du kaufen?">
+    <SubPage title="Was möchtest du kaufen?" tone="wish">
       <div className="space-y-5">
         <Field label="Was">{(id) => <TextInput id={id} value={name} onChange={setName} autoFocus={!props.name} placeholder="Zum Beispiel: Kopfhörer" />}</Field>
         <Field label="Preis">{(id) => <MoneyInput id={id} value={price} onChange={setPrice} />}</Field>
@@ -140,8 +153,8 @@ function Facts({ facts }: { facts: string[] }) {
   return (
     <div aria-live="polite">
       {facts.length > 0 && (
-        <ul className="mt-5 rounded-3xl bg-copper-soft px-5 py-4 text-copper">
-          {facts.map((f) => <li key={f} className="font-num text-xl font-semibold leading-snug">{f}</li>)}
+        <ul className="mt-5 border-l-[6px] border-note-ink pl-4">
+          {facts.map((f) => <li key={f} className="text-xl font-bold leading-snug">{f}</li>)}
         </ul>
       )}
     </div>
@@ -169,17 +182,23 @@ export function WishDecide({ id }: { id: string }) {
   };
 
   return (
-    <SubPage title={ready ? 'Willst du es noch?' : 'Wartet noch'} fallback="/warten">
-      <div className="flex flex-col items-center pt-4 text-center">
-        <Coin ripe={patina(w, now)} size={112} />
-        <p className="mt-5 max-w-full break-words text-xl font-semibold">{w.name}</p>
-        <p className="font-num text-4xl font-bold">{euro(w.cents)}</p>
-        <p className="mt-2 text-muted">{ready ? `Gewünscht: ${dayLabel(dayKey(new Date(w.createdAt)), today)}` : waitLabel(w, now)}</p>
-        {w.reason && <p className="mt-1 text-muted">Dein Grund damals: „{reasonLabel(w.reason)}“</p>}
-        {w.link && /^https?:/i.test(w.link) && (
-          <a href={w.link} target="_blank" rel="noreferrer noopener" className="mt-1 flex min-h-12 items-center gap-1.5 px-3 font-semibold text-accent">Seite ansehen<ExternalLink size={16} aria-hidden /></a>
-        )}
-      </div>
+    <SubPage
+      title={ready ? 'Willst du es noch?' : 'Wartet noch'}
+      fallback="/warten"
+      tone="wish"
+      hero={
+        <div className="-mx-5 overflow-hidden px-5 pb-5">
+          <Rosette id={w.id} ripe={ripeness(w, now)} size={168} className="-mb-14 -mr-12 ml-auto" />
+          <p className="break-words text-xl font-bold leading-tight">{w.name}</p>
+          <div className="mt-2"><Figure>{euro(w.cents)}</Figure></div>
+          <p className="mt-3">{ready ? `Gewünscht: ${dayLabel(dayKey(new Date(w.createdAt)), today)}` : waitLabel(w, now)}</p>
+          {w.reason && <p>Dein Grund damals: „{reasonLabel(w.reason)}“</p>}
+        </div>
+      }
+    >
+      {w.link && /^https?:/i.test(w.link) && (
+        <a href={w.link} target="_blank" rel="noreferrer noopener" className="-mt-2 mb-2 flex min-h-12 items-center gap-1.5 font-bold underline decoration-[1.5px] underline-offset-4">Seite ansehen<ExternalLink size={16} aria-hidden /></a>
+      )}
       <Facts facts={priceFacts(w.cents, settings, typical)} />
       <div className="mt-8 space-y-3">
         <Button variant="outline" onClick={drop}>Nein, nicht kaufen</Button>

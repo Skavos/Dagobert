@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, Plus, X } from 'lucide-react';
+import { Eye, EyeOff, X } from 'lucide-react';
 import type { Account, AccountKind } from '../../core/types';
 import { euro, euroRound, parseCents, centsToInput } from '../../core/money';
 import { goalWords } from '../../core/stats';
@@ -8,7 +8,8 @@ import { db } from '../../db/db';
 import { newId, updateSettings } from '../../db/repo';
 import { useData } from '../data';
 import { go } from '../router';
-import { Button, Chip, Field, IconButton, MoneyInput, RowLink, Section, Sheet, TabPage, TextInput } from '../components/ui';
+import { Band } from '../components/Note';
+import { AddButton, Button, Chip, Field, Figure, IconButton, MoneyInput, RowLink, Section, Sheet, TabPage, TextInput } from '../components/ui';
 import { AccountIcon } from '../components/icons';
 import { Reconcile } from '../components/Reconcile';
 import { toast } from '../components/toast';
@@ -31,26 +32,33 @@ export function Accounts() {
   return (
     <TabPage
       title="Konten"
+      tone="bank"
+      hero={
+        <>
+          <Figure>{show(total)}</Figure>
+          <p className="mb-3 mt-3">{shown.length > 1 ? 'auf allen Konten zusammen' : shown[0]?.name}</p>
+          <div className="-mx-5"><Band /></div>
+        </>
+      }
       action={<IconButton label={hidden ? 'Beträge zeigen' : 'Beträge verbergen'} onClick={() => updateSettings({ hideBalances: !hidden })}>{hidden ? <EyeOff size={24} strokeWidth={1.75} aria-hidden /> : <Eye size={24} strokeWidth={1.75} aria-hidden />}</IconButton>}
     >
       <ul className="divide-y divide-line">
         {shown.map((a) => (
           <li key={a.id}>
             <button type="button" onClick={() => setCheck(a)} className="flex min-h-17 w-full flex-wrap items-center gap-x-3 py-2 text-left active:bg-sunk">
-              <span className="flex size-11 items-center justify-center rounded-full bg-sunk text-muted"><AccountIcon kind={a.kind} /></span>
+              <span className="text-muted"><AccountIcon kind={a.kind} size={24} /></span>
               <span className="min-w-0 flex-1 basis-[7rem]"><span className="block truncate font-semibold">{a.name}</span>{a.name !== KIND[a.kind] && <span className="text-sm text-muted">{KIND[a.kind]}</span>}</span>
-              <span className="tnum ml-auto font-num text-lg font-semibold">{show(balance.get(a.id) ?? 0)}</span>
+              <span className="tnum ml-auto text-lg font-bold">{show(balance.get(a.id) ?? 0)}</span>
             </button>
           </li>
         ))}
       </ul>
-      {shown.length > 1 && <p className="flex justify-between border-t border-line-strong pt-3 text-muted"><span>Zusammen</span><span className="tnum">{show(total)}</span></p>}
-      <button type="button" onClick={() => setEdit('new')} className="mt-4 flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong font-semibold active:bg-sunk"><Plus size={20} aria-hidden />Konto</button>
+      <AddButton onClick={() => setEdit('new')}>Konto hinzufügen</AddButton>
 
       {goal && saved !== null && (
         <Section title={goal.name}>
-          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-bar-soft"><div className="h-full rounded-full bg-bar" style={{ width: `${goal.cents ? Math.min(100, (saved / goal.cents) * 100) : 0}%` }} /></div>
-          <p className="mt-2 text-muted">{hidden ? '••••' : goalWords(saved, goal.cents)}</p>
+          <p className="mb-2">{hidden ? '••••' : goalWords(saved, goal.cents)}</p>
+          <Band value={hidden ? undefined : saved / goal.cents} />
         </Section>
       )}
 
@@ -84,14 +92,14 @@ function SavingHint() {
   const saves = recurring.some((r) => r.type === 'transfer' && ['savings', 'invest'].includes(accounts.find((a) => a.id === r.toAccountId)?.kind ?? ''));
   if (saves || settings.savingHintSeen) return null;
   return (
-    <aside className="mt-8 rounded-3xl bg-surface p-5">
+    <aside className="mt-10 border-y border-line py-5">
       <div className="flex items-start gap-3">
-        <p className="flex-1"><strong className="block">Erst sparen, dann ausgeben</strong>Ein Dauerauftrag am Gehaltstag auf ein eigenes Sparkonto. Was dort liegt, gibst du nicht nebenbei aus.</p>
+        <p className="flex-1"><strong className="block text-lg leading-snug">Erst sparen, dann ausgeben</strong>Ein Dauerauftrag am Gehaltstag auf ein eigenes Sparkonto. Was dort liegt, gibst du nicht nebenbei aus.</p>
         <IconButton label="Ausblenden" className="-mr-3 -mt-3 text-muted" onClick={() => updateSettings({ savingHintSeen: true })}><X size={20} aria-hidden /></IconButton>
       </div>
-      <button
-        type="button"
-        className="mt-3 min-h-12 w-full rounded-2xl bg-accent-soft px-4 font-semibold"
+      <Button
+        variant="outline"
+        className="mt-4"
         onClick={async () => {
           const to = savings ?? { id: newId(), name: 'Sparkonto', kind: 'savings' as const, openingCents: 0, order: accounts.length };
           if (!savings) await db.accounts.put(to);
@@ -99,7 +107,7 @@ function SavingHint() {
         }}
       >
         Einrichten
-      </button>
+      </Button>
     </aside>
   );
 }

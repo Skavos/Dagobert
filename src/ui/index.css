@@ -11,13 +11,12 @@
   --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
-  --color-accent-soft: var(--accent-soft);
-  --color-copper: var(--copper);
-  --color-copper-soft: var(--copper-soft);
-  --color-bar: var(--bar);
+  --color-note: var(--note);
+  --color-note-ink: var(--note-ink);
   --color-bar-soft: var(--bar-soft);
-  --font-sans: 'Figtree', system-ui, sans-serif;
-  --font-num: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif;
+  --font-sans: 'Familjen Grotesk', system-ui, sans-serif;
+  /* Only for money: heavy figures like on a banknote. */
+  --font-num: 'Abril Fatface', 'Familjen Grotesk', serif;
   /* Pixels, so that a larger system font grows the text and not the gaps around it. */
   --spacing: 4px;
   --text-xs: 0.8125rem;
@@ -26,16 +25,16 @@
 
 /* Latin subsets only, precached, OFL-1.1 */
 @font-face {
-  font-family: 'Figtree';
+  font-family: 'Familjen Grotesk';
   font-display: swap;
-  font-weight: 300 900;
-  src: url('../../node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  src: url('../../node_modules/@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2') format('woff2-variations');
 }
 @font-face {
-  font-family: 'Bricolage Grotesque';
+  font-family: 'Abril Fatface';
   font-display: swap;
-  font-weight: 200 800;
-  src: url('../../node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400;
+  src: url('../../node_modules/@fontsource/abril-fatface/files/abril-fatface-latin-400-normal.woff2') format('woff2');
 }
 
 html,
@@ -44,6 +43,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-synthesis: none;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
@@ -75,7 +75,7 @@ dialog.sheet {
   max-width: 32rem;
   max-height: 88dvh;
   border: 0;
-  border-radius: 24px 24px 0 0;
+  border-top: 6px solid var(--ink);
   background: var(--surface);
   color: var(--ink);
   padding: 20px 20px max(20px, env(safe-area-inset-bottom));
@@ -92,14 +92,19 @@ dialog.sheet::backdrop {
   .toast-in {
     animation: toast-in 180ms ease-out;
   }
-  .coin circle {
-    transition: fill 400ms ease-out;
+  .draw {
+    animation: draw 700ms cubic-bezier(0.3, 0.6, 0.2, 1);
   }
 }
 @keyframes sheet-in {
   from {
     transform: translateY(32px);
     opacity: 0;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dasharray: 0 1;
   }
 }
 @keyframes toast-in {

@@ -20,8 +20,8 @@ export function defaultWait(cents: Cents): number {
 
 export const isReady = (w: Wish, now: number): boolean => w.status === 'waiting' && now >= w.decideAt;
 
-/** 0 = fresh copper, 1 = full patina. */
-export function patina(w: Wish, now: number): number {
+/** How much of the waiting time is over, 0 to 1. */
+export function ripeness(w: Wish, now: number): number {
   const span = w.decideAt - w.createdAt;
   return span <= 0 ? 1 : Math.min(1, Math.max(0, (now - w.createdAt) / span));
 }

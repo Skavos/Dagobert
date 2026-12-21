@@ -13,16 +13,19 @@ const ratio = (a: string, b: string) => {
   return (x! + 0.05) / (y! + 0.05);
 };
 
+const NOTES = ['week', 'wish', 'look', 'bank'];
 const TEXT = [
-  ['ink', 'bg'], ['ink', 'surface'], ['ink', 'sunk'], ['ink', 'accent-soft'], ['muted', 'bg'], ['muted', 'surface'], ['muted', 'sunk'],
-  ['bg', 'ink'],
-] as const;
-const COLOURED = [['accent', 'bg'], ['accent', 'surface'], ['accent-ink', 'accent'], ['copper', 'copper-soft']] as const;
-const SHAPES = [['line-strong', 'bg'], ['line-strong', 'surface'], ['bar', 'bg'], ['bar', 'bar-soft'], ['coin-new', 'surface'], ['coin-old', 'bg']] as const;
+  ['ink', 'bg'], ['ink', 'surface'], ['ink', 'sunk'], ['muted', 'bg'], ['muted', 'surface'], ['muted', 'sunk'], ['bg', 'ink'], ['accent-ink', 'accent'],
+  ...NOTES.flatMap((n) => [['ink', n], [`${n}-ink`, n]]),
+];
+const SHAPES = [
+  ['line-strong', 'bg'], ['line-strong', 'surface'], ['ink', 'bar-soft'], ['accent', 'bg'],
+  // The printed part of the band against the unprinted lines, and the rosette on the plain page.
+  ...NOTES.map((n) => [`${n}-ink`, `${n}-line`]), ...NOTES.map((n) => [`${n}-ink`, 'bg']),
+];
 
 describe.each([['hell', light!], ['dunkel', dark!]])('Kontrast %s', (_, t) => {
-  it.each(TEXT)('%s auf %s ≥ 7', (a, b) => expect(ratio(t[a]!, t[b]!)).toBeGreaterThanOrEqual(7));
-  it.each(COLOURED)('%s auf %s ≥ 5,5', (a, b) => expect(ratio(t[a]!, t[b]!)).toBeGreaterThanOrEqual(5.5));
-  it.each(SHAPES)('%s auf %s ≥ 3', (a, b) => expect(ratio(t[a]!, t[b]!)).toBeGreaterThanOrEqual(3));
+  it.each(TEXT)('%s auf %s ≥ 7', (a, b) => expect(ratio(t[a!]!, t[b!]!)).toBeGreaterThanOrEqual(7));
+  it.each(SHAPES)('%s auf %s ≥ 3', (a, b) => expect(ratio(t[a!]!, t[b!]!)).toBeGreaterThanOrEqual(3));
 });
 it('both dark blocks are the same', () => expect(darkAuto).toEqual(dark));
