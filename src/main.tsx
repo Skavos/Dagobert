@@ -1,0 +1,23 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './ui/index.css';
+import './ui/theme';
+import { App } from './ui/App';
+import { parseShared } from './core/pause';
+
+/** App-icon shortcuts and „Teilen → App“ arrive as a query; turn it into a route once. */
+function openedWith(): void {
+  const q = new URLSearchParams(location.search);
+  let hash: string | null = null;
+  if (q.get('neu') === 'ausgabe') hash = '#/neu';
+  else if (q.get('neu') === 'wunsch') hash = '#/wunsch';
+  else if (q.has('title') || q.has('text') || q.has('url')) {
+    const s = parseShared({ title: q.get('title'), text: q.get('text'), url: q.get('url') });
+    hash = `#/wunsch?${new URLSearchParams({ name: s.name, link: s.link ?? '' })}`;
+  }
+  if (hash) history.replaceState(null, '', location.pathname + hash);
+}
+
+openedWith();
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+void navigator.storage?.persist?.();

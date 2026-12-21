@@ -1,0 +1,89 @@
+import { ChartNoAxesColumn, Hourglass, House, Plus, WalletCards } from 'lucide-react';
+import { ToastHost } from './components/toast';
+import { DataProvider, useData } from './data';
+import { go, useRoute } from './router';
+import { isReady } from '../core/pause';
+import { Home } from './screens/Home';
+import { Entry } from './screens/Entry';
+import { Welcome } from './screens/Welcome';
+import { Wishes, WishNew, WishDecide } from './screens/Wishes';
+import { Review } from './screens/Review';
+import { Accounts } from './screens/Accounts';
+import { Bookings } from './screens/Bookings';
+import { RecurringScreen } from './screens/RecurringScreen';
+import { SettingsScreen, CategoriesScreen } from './screens/SettingsScreen';
+import { WeekCheck } from './screens/WeekCheck';
+
+const TABS = [
+  { path: '', label: 'Start', Icon: House },
+  { path: 'warten', label: 'Warten', Icon: Hourglass },
+  null,
+  { path: 'rueckblick', label: 'Rückblick', Icon: ChartNoAxesColumn },
+  { path: 'konten', label: 'Konten', Icon: WalletCards },
+] as const;
+
+function Nav({ active }: { active: string }) {
+  const { wishes, now } = useData();
+  const ready = wishes.some((w) => isReady(w, now));
+  return (
+    <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid h-18 max-w-lg grid-cols-5 items-center px-1">
+        {TABS.map((t) =>
+          t ? (
+            <button
+              key={t.path}
+              type="button"
+              aria-current={active === t.path ? 'page' : undefined}
+              onClick={() => active !== t.path && go(`/${t.path}`, { replace: active !== '' })}
+              className={`flex h-full flex-col items-center justify-center gap-1 text-[min(0.8125rem,3.6vw)] ${active === t.path ? 'font-bold text-accent' : 'text-muted'}`}
+            >
+              <t.Icon size={24} strokeWidth={active === t.path ? 2.25 : 1.75} aria-hidden />
+              <span>{t.label}{t.path === 'warten' && ready && <span className="sr-only">, bereit zur Entscheidung</span>}</span>
+            </button>
+          ) : (
+            <button key="plus" type="button" aria-label="Ausgabe eintragen" onClick={() => go('/neu')} className="mx-auto flex size-15 -translate-y-3 items-center justify-center rounded-full bg-accent text-accent-ink shadow-lg active:opacity-85">
+              <Plus size={30} aria-hidden />
+            </button>
+          ),
+        )}
+      </div>
+    </nav>
+  );
+}
+
+function Screens() {
+  const { settings, accounts } = useData();
+  const { path, query } = useRoute();
+  const [a = '', b] = path;
+
+  if (!settings.onboarded || accounts.length === 0) return <Welcome />;
+  switch (a) {
+    case 'neu': return <Entry key={query.toString()} wishId={query.get('wunsch')} />;
+    case 'buchung': return <Entry key={b} txId={b} />;
+    case 'wunsch': return b ? <WishDecide key={b} id={b} /> : <WishNew name={query.get('name') ?? ''} link={query.get('link') ?? ''} />;
+    case 'buchungen': return <Bookings categoryId={query.get('kategorie')} month={query.get('monat')} accountId={query.get('konto')} />;
+    case 'fixkosten': return <RecurringScreen />;
+    case 'einstellungen': return <SettingsScreen />;
+    case 'kategorien': return <CategoriesScreen />;
+    case 'woche': return <WeekCheck />;
+  }
+  const tab = ['warten', 'rueckblick', 'konten'].includes(a) ? a : '';
+  return (
+    <>
+      {tab === '' && <Home />}
+      {tab === 'warten' && <Wishes />}
+      {tab === 'rueckblick' && <Review />}
+      {tab === 'konten' && <Accounts />}
+      <Nav active={tab} />
+    </>
+  );
+}
+
+export function App() {
+  return (
+    <DataProvider>
+      <Screens />
+      <ToastHost />
+    </DataProvider>
+  );
+}

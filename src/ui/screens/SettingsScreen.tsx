@@ -1,0 +1,181 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUp, Plus } from 'lucide-react';
+import type { Category, CategoryGroup, Settings } from '../../core/types';
+import { GROUP_LABEL } from '../../core/categories';
+import { centsToInput, euro, euroRound, parseCents } from '../../core/money';
+import { dayKey, dayLabel } from '../../core/time';
+import { APP_NAME } from '../../config';
+import { db } from '../../db/db';
+import { eraseAll, loadAll, newId, replaceAll, updateSettings } from '../../db/repo';
+import { useData } from '../data';
+import { importIvyFile, restoreFile, saveBackup, saveCsv } from '../files';
+import { go } from '../router';
+import { getTheme, setTheme, type ThemeChoice } from '../theme';
+import { Button, Chip, Field, IconButton, inputClass, MoneyInput, RowLink, Section, Segmented, Sheet, SubPage, TextInput } from '../components/ui';
+import { AmountSheet, WageSheet } from '../components/AmountSheet';
+import { CATEGORY_ICONS, CategoryIcon, ICON_LABEL } from '../components/icons';
+import { toast } from '../components/toast';
+
+type Edit = 'limit' | 'hourly' | 'goal' | 'erase' | 'restore' | null;
+
+export function SettingsScreen() {
+  const { settings, today, typical } = useData();
+  const [edit, setEdit] = useState<Edit>(null);
+  const [theme, pickTheme] = useState<ThemeChoice>(getTheme);
+  const [safe, setSafe] = useState<boolean | null>(null);
+  const ivy = useRef<HTMLInputElement>(null);
+  const backup = useRef<HTMLInputElement>(null);
+  useEffect(() => void navigator.storage?.persisted?.().then(setSafe), []);
+
+  const read = (fn: (f: File) => Promise<string>) => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    const before = await loadAll();
+    try {
+      toast(await fn(f), () => replaceAll(before));
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Die Datei ließ sich nicht lesen.');
+    }
+  };
+
+  return (
+    <SubPage title="Einstellungen">
+      <RowLink value={settings.weeklyLimitCents ? euroRound(settings.weeklyLimitCents) : 'Keiner'} onClick={() => setEdit('limit')}>Wochenrahmen</RowLink>
+      <RowLink value={settings.hourlyCents ? euro(settings.hourlyCents) : 'Offen'} onClick={() => setEdit('hourly')}>Stundenlohn (netto)</RowLink>
+      <RowLink value={settings.goal ? settings.goal.name : 'Offen'} onClick={() => setEdit('goal')}>Wofür du sparst</RowLink>
+      <RowLink onClick={() => go('/kategorien')}>Kategorien</RowLink>
+
+      <Section title="Darstellung">
+        <Segmented label="Darstellung" value={theme} onChange={(t) => { pickTheme(t); setTheme(t); }} options={[{ value: 'system', label: 'Automatisch' }, { value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }]} />
+      </Section>
+
+      <Section title="Deine Daten">
+        <p className="text-muted">Liegen nur auf diesem Gerät. {settings.lastBackupAt ? `Letztes Backup: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : 'Es gibt noch kein Backup.'}{safe === false && ' Installiere die App auf dem Startbildschirm, dann löscht der Browser sie nicht von selbst.'}</p>
+        <Button className="mt-4" onClick={async () => { if (await saveBackup()) toast('Backup gesichert'); }}>Backup sichern</Button>
+        <div className="mt-4">
+          <RowLink onClick={() => setEdit('restore')}>Backup wiederherstellen</RowLink>
+          <RowLink onClick={() => ivy.current?.click()}>Aus Ivy Wallet übernehmen</RowLink>
+          <RowLink onClick={() => void saveCsv()}>Als Tabelle exportieren (CSV)</RowLink>
+          <RowLink onClick={() => setEdit('erase')}>Alles löschen</RowLink>
+        </div>
+      </Section>
+      <p className="mt-8 text-sm text-muted">{APP_NAME} {__APP_VERSION__}</p>
+
+      <input ref={ivy} type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden onChange={read(importIvyFile)} />
+      <input ref={backup} type="file" accept=".json,application/json" hidden onChange={read(restoreFile)} />
+
+      {edit === 'limit' && (
+        <AmountSheet title="Wochenrahmen" label="Pro Woche" value={settings.weeklyLimitCents} onClose={() => setEdit(null)} onSave={(c) => updateSettings({ weeklyLimitCents: c })}
+          hint={`Für Alltag und Extras, ohne Fixkosten.${typical !== null ? ` Typisch sind bei dir etwa ${euroRound(typical)}.` : ''} Darf ruhig knapp sein.`} />
+      )}
+      {edit === 'hourly' && <WageSheet onClose={() => setEdit(null)} />}
+      {edit === 'goal' && <GoalSheet settings={settings} onClose={() => setEdit(null)} />}
+      {edit === 'restore' && (
+        <Sheet title="Backup wiederherstellen" onClose={() => setEdit(null)}>
+          <p className="mb-5">Das Backup ersetzt alles, was jetzt in der App ist.</p>
+          <Button onClick={() => { setEdit(null); backup.current?.click(); }}>Datei auswählen</Button>
+          <Button variant="text" className="mt-2" onClick={() => setEdit(null)}>Abbrechen</Button>
+        </Sheet>
+      )}
+      {edit === 'erase' && (
+        <Sheet title="Alles löschen?" onClose={() => setEdit(null)}>
+          <p className="mb-5">Alle Buchungen, Wünsche und Konten werden von diesem Gerät gelöscht. Ohne Backup sind sie weg.</p>
+          <Button onClick={() => setEdit(null)}>Behalten</Button>
+          <Button variant="outline" className="mt-3" onClick={async () => { const d = await loadAll(); await eraseAll(); go('/', { replace: true }); toast('Alles gelöscht', () => replaceAll(d)); }}>Alles löschen</Button>
+        </Sheet>
+      )}
+    </SubPage>
+  );
+}
+
+function GoalSheet({ settings, onClose }: { settings: Settings; onClose: () => void }) {
+  const { accounts } = useData();
+  const g = settings.goal;
+  const [name, setName] = useState(g?.name ?? '');
+  const [text, setText] = useState(g ? centsToInput(g.cents) : '');
+  const [accountId, setAccount] = useState(g?.accountId ?? accounts.find((a) => a.kind === 'savings' && !a.archived)?.id ?? '');
+  const cents = parseCents(text) ?? 0;
+  return (
+    <Sheet title="Wofür du sparst" onClose={onClose}>
+      <div className="space-y-5">
+        <p className="text-muted">Bei jedem Wunsch siehst du dann, wie viel vom Ziel er kostet.</p>
+        <Field label="Ziel">{(id) => <TextInput id={id} value={name} onChange={setName} maxLength={30} placeholder="Zum Beispiel: Japan" />}</Field>
+        <Field label="Kostet etwa">{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
+        <Field label="Gespart wird auf">{(id) => <select id={id} value={accountId} onChange={(e) => setAccount(e.target.value)} className={inputClass}><option value="">Kein bestimmtes Konto</option>{accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Field>
+        <Button disabled={!name.trim() || cents === 0} onClick={async () => { await updateSettings({ goal: { name: name.trim(), cents, ...(accountId ? { accountId } : {}) } }); onClose(); }}>Speichern</Button>
+        {g && <Button variant="text" className="!mt-2" onClick={async () => { await updateSettings({ goal: undefined }); onClose(); }}>Entfernen</Button>}
+      </div>
+    </Sheet>
+  );
+}
+
+const GROUP_HINT: Record<CategoryGroup, string> = {
+  extra: 'Schön, aber nicht nötig. Danach fragt der Wochenrückblick.',
+  daily: 'Nötig, aber die Höhe bestimmst du.',
+  fixed: 'Zählt nicht in deine Woche.',
+  income: '',
+};
+
+export function CategoriesScreen() {
+  const { categories } = useData();
+  const [edit, setEdit] = useState<Partial<Category> | null>(null);
+  /** Moves one place up within the group by swapping the two order numbers. */
+  const up = async (c: Category, above: Category) => {
+    await db.categories.bulkPut([{ ...c, order: above.order }, { ...above, order: c.order }]);
+  };
+  return (
+    <SubPage title="Kategorien" fallback="/einstellungen">
+      {(Object.keys(GROUP_LABEL) as CategoryGroup[]).map((g) => {
+        const list = categories.filter((c) => c.group === g && !c.archived);
+        return (
+          <Section key={g} title={GROUP_LABEL[g]} action={<IconButton label={`Neue Kategorie in ${GROUP_LABEL[g]}`} className="-mr-3" onClick={() => setEdit({ group: g })}><Plus size={22} aria-hidden /></IconButton>}>
+            {GROUP_HINT[g] && <p className="-mt-2 mb-1 text-sm text-muted">{GROUP_HINT[g]}</p>}
+            <ul className="divide-y divide-line">
+              {list.map((c, i) => (
+                <li key={c.id} className="flex items-center">
+                  <button type="button" onClick={() => setEdit(c)} className="flex min-h-13 flex-1 items-center gap-3 text-left active:bg-sunk"><span className="text-muted"><CategoryIcon icon={c.icon} /></span>{c.name}</button>
+                  {i > 0 && <IconButton label={`${c.name} nach oben`} className="-mr-3 text-muted" onClick={() => up(c, list[i - 1]!)}><ArrowUp size={20} aria-hidden /></IconButton>}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        );
+      })}
+      {edit && <CategoryEditor c={edit} onClose={() => setEdit(null)} />}
+    </SubPage>
+  );
+}
+
+function CategoryEditor({ c, onClose }: { c: Partial<Category>; onClose: () => void }) {
+  const { categories, txs, recurring } = useData();
+  const [name, setName] = useState(c.name ?? '');
+  const [icon, setIcon] = useState(c.icon ?? 'tag');
+  const [group, setGroup] = useState<CategoryGroup>(c.group ?? 'extra');
+  const used = !!c.id && (txs.some((t) => t.categoryId === c.id) || recurring.some((r) => r.categoryId === c.id));
+  const save = async () => {
+    await db.categories.put({ id: c.id ?? newId(), order: c.order ?? Math.max(0, ...categories.map((x) => x.order)) + 1, name: name.trim(), icon, group });
+    onClose();
+  };
+  const remove = async () => {
+    if (used) await db.categories.update(c.id!, { archived: true });
+    else await db.categories.delete(c.id!);
+    onClose();
+    toast(used ? 'Ausgeblendet. Alte Buchungen behalten sie.' : 'Kategorie gelöscht', () => db.categories.put(c as Category));
+  };
+  return (
+    <Sheet title={c.id ? 'Kategorie bearbeiten' : 'Neue Kategorie'} onClose={onClose}>
+      <div className="space-y-5">
+        <Field label="Name">{(id) => <TextInput id={id} value={name} onChange={setName} maxLength={24} autoFocus={!c.id} />}</Field>
+        <div role="group" aria-label="Gruppe" className="grid grid-cols-2 gap-2">{(Object.keys(GROUP_LABEL) as CategoryGroup[]).map((g) => <Chip key={g} on={g === group} onClick={() => setGroup(g)}>{GROUP_LABEL[g]}</Chip>)}</div>
+        <div role="group" aria-label="Symbol" className="grid grid-cols-6 gap-1">
+          {Object.keys(CATEGORY_ICONS).map((k) => (
+            <button key={k} type="button" aria-label={ICON_LABEL[k]} aria-pressed={k === icon} onClick={() => setIcon(k)} className={`flex min-h-12 items-center justify-center rounded-xl ${k === icon ? 'bg-accent text-accent-ink' : 'active:bg-sunk'}`}><CategoryIcon icon={k} /></button>
+          ))}
+        </div>
+        <Button disabled={!name.trim()} onClick={save}>Speichern</Button>
+        {c.id && <Button variant="text" className="!mt-2" onClick={remove}>{used ? 'Ausblenden' : 'Löschen'}</Button>}
+      </div>
+    </Sheet>
+  );
+}

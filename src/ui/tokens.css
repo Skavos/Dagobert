@@ -1,0 +1,64 @@
+/*
+ * Kupfer & Patina. Fresh copper is a wish that is still new; patina is what time makes of it.
+ * Accent = patina (what you do), copper = waiting. No red for spending, no green for „good“.
+ * Every text/background pair is checked in __tests__/contrast.test.ts.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f1f4f1;
+  --surface: #ffffff;
+  --sunk: #e4eae6;
+  --ink: #15201c;
+  --muted: #414d47;
+  --line: #d6ded9;
+  --line-strong: #71807a;
+  --accent: #17614f;
+  --accent-ink: #ffffff;
+  --accent-soft: #d8eae3;
+  --copper: #93461b;
+  --copper-soft: #f6e6db;
+  --coin-new: #c56f3d;
+  --coin-old: #43917d;
+  --bar: #2f7d69;
+  --bar-soft: #cfded8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0f1513;
+    --surface: #1a2220;
+    --sunk: #0a0f0d;
+    --ink: #e8efeb;
+    --muted: #afbcb6;
+    --line: #2a3531;
+    --line-strong: #6d7d76;
+    --accent: #7ccdb6;
+    --accent-ink: #06231b;
+    --accent-soft: #17382f;
+    --copper: #eba67c;
+    --copper-soft: #38241a;
+    --coin-new: #cd7a48;
+    --coin-old: #5fb39d;
+    --bar: #55a893;
+    --bar-soft: #24443b;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1513;
+  --surface: #1a2220;
+  --sunk: #0a0f0d;
+  --ink: #e8efeb;
+  --muted: #afbcb6;
+  --line: #2a3531;
+  --line-strong: #6d7d76;
+  --accent: #7ccdb6;
+  --accent-ink: #06231b;
+  --accent-soft: #17382f;
+  --copper: #eba67c;
+  --copper-soft: #38241a;
+  --coin-new: #cd7a48;
+  --coin-old: #5fb39d;
+  --bar: #55a893;
+  --bar-soft: #24443b;
+}

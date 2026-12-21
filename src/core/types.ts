@@ -1,0 +1,109 @@
+/** Money is always an integer number of cents. Days are local calendar days, `YYYY-MM-DD`. */
+export type Cents = number;
+export type DayKey = string;
+
+export type AccountKind = 'giro' | 'cash' | 'savings' | 'invest';
+
+export interface Account {
+  id: string;
+  name: string;
+  kind: AccountKind;
+  openingCents: Cents;
+  order: number;
+  archived?: boolean;
+}
+
+/**
+ * fixed  – rent, insurance, subscriptions: decided once, nothing to decide this week
+ * daily  – groceries, transport: needed, but the amount is a choice
+ * extra  – eating out, shopping, hobbies: the purchases the app wants you to notice
+ * income – salary etc.
+ */
+export type CategoryGroup = 'fixed' | 'daily' | 'extra' | 'income';
+
+export interface Category {
+  id: string;
+  name: string;
+  icon: string;
+  group: CategoryGroup;
+  order: number;
+  archived?: boolean;
+}
+
+export type TxType = 'expense' | 'income' | 'transfer' | 'adjust';
+export type Worth = 'yes' | 'mixed' | 'no';
+
+export interface Tx {
+  id: string;
+  type: TxType;
+  /** Positive, except for `adjust`, where the sign is the direction. */
+  cents: Cents;
+  day: DayKey;
+  createdAt: number;
+  accountId: string;
+  toAccountId?: string;
+  /** An income booked on a spending category is a refund and lowers that category. */
+  categoryId?: string;
+  note?: string;
+  worth?: Worth;
+  recurringId?: string;
+  wishId?: string;
+}
+
+export type Every = 'week' | 'month' | 'quarter' | 'year';
+
+export interface Recurring {
+  id: string;
+  name: string;
+  type: 'expense' | 'income' | 'transfer';
+  cents: Cents;
+  accountId: string;
+  toAccountId?: string;
+  categoryId?: string;
+  every: Every;
+  /** First occurrence; keeps the day of month (31st → 30th/28th → 31st). */
+  anchor: DayKey;
+  /** Next occurrence that has not been booked yet. */
+  next: DayKey;
+  paused?: boolean;
+}
+
+export type WishStatus = 'waiting' | 'bought' | 'dropped';
+
+export interface Wish {
+  id: string;
+  name: string;
+  cents: Cents;
+  link?: string;
+  createdAt: number;
+  /** From this moment on the app asks „Willst du es noch?“. */
+  decideAt: number;
+  status: WishStatus;
+  decidedAt?: number;
+}
+
+export interface Settings {
+  weeklyLimitCents?: Cents;
+  /** Net pay per hour; turns prices into hours of work. */
+  hourlyCents?: Cents;
+  /** What you are saving for; with an account, its balance is the progress. */
+  goal?: { name: string; cents: Cents; accountId?: string };
+  lastAccountId?: string;
+  hideBalances?: boolean;
+  lastBackupAt?: number;
+  /** Monday of the last week that was looked back on (or skipped). */
+  checkedWeek?: DayKey;
+  welcomeBackAt?: number;
+  /** The one recommendation (save first, on a separate account) was seen. */
+  savingHintSeen?: boolean;
+  onboarded?: boolean;
+}
+
+export interface Data {
+  accounts: Account[];
+  categories: Category[];
+  txs: Tx[];
+  recurring: Recurring[];
+  wishes: Wish[];
+  settings: Settings;
+}
