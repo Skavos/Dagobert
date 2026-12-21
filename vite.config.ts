@@ -54,7 +54,7 @@ export default defineConfig({
         icons: [icon('icon-192.png', '192x192'), icon('icon-512.png', '512x512'), icon('icon-maskable-512.png', '512x512', 'maskable')],
         shortcuts: [
           { name: 'Ausgabe eintragen', short_name: 'Ausgabe', url: `${base}?neu=ausgabe`, icons: [icon('icon-192.png', '192x192')] },
-          { name: 'Erst warten', short_name: 'Erst warten', url: `${base}?neu=wunsch`, icons: [icon('icon-192.png', '192x192')] },
+          { name: 'Neuer Wunsch', short_name: 'Wunsch', url: `${base}?neu=wunsch`, icons: [icon('icon-192.png', '192x192')] },
         ],
         share_target: { action: base, method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
       },

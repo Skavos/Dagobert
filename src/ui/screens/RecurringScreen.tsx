@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { Every, Recurring } from '../../core/types';
 import { centsToInput, euro, euroRound, parseCents } from '../../core/money';
-import { EVERY_LABEL, following, yearly, yearlyCosts } from '../../core/recurring';
+import { EVERY_LABEL, following, monthlyReserve, yearly, yearlyCosts } from '../../core/recurring';
 import { shortDay } from '../../core/time';
 import { db } from '../../db/db';
 import { bookDue, newId } from '../../db/repo';
@@ -19,6 +19,7 @@ export function RecurringScreen() {
     saving ? { type: 'transfer', name: 'Sparen', toAccountId: saving, accountId: accounts.find((a) => a.kind === 'giro' && !a.archived)?.id ?? accounts[0]!.id, every: 'month', anchor: today } : null,
   );
   const total = yearlyCosts(recurring);
+  const reserve = monthlyReserve(recurring);
   const rows = [...recurring].sort((a, b) => yearly(b) - yearly(a));
   const close = () => {
     setEdit(null);
@@ -28,6 +29,7 @@ export function RecurringScreen() {
   return (
     <SubPage title="Fixkosten und Abos" fallback="/konten">
       {total > 0 && <><p className="font-num text-5xl font-bold tracking-tight">{euroRound(total)}</p><p className="mt-1 text-muted">im Jahr, {euroRound(total / 12)} im Monat</p></>}
+      {reserve > 0 && <p className="mt-3">Für jährliche und vierteljährliche Rechnungen: {euroRound(reserve)} im Monat zurücklegen.</p>}
       {rows.length === 0 && <p className="text-muted">Miete, Abos, Gehalt: einmal anlegen, danach bucht die App sie am Stichtag selbst.</p>}
       <ul className="mt-4 divide-y divide-line">
         {rows.map((r) => (

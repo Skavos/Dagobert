@@ -9,7 +9,7 @@ import { db } from '../../db/db';
 import { eraseAll, loadAll, newId, replaceAll, updateSettings } from '../../db/repo';
 import { useData } from '../data';
 import { importIvyFile, restoreFile, saveBackup, saveCsv } from '../files';
-import { go } from '../router';
+import { go, useRoute } from '../router';
 import { getTheme, setTheme, type ThemeChoice } from '../theme';
 import { Button, Chip, Field, IconButton, inputClass, MoneyInput, RowLink, Section, Segmented, Sheet, SubPage, TextInput } from '../components/ui';
 import { AmountSheet, WageSheet } from '../components/AmountSheet';
@@ -19,8 +19,9 @@ import { toast } from '../components/toast';
 type Edit = 'limit' | 'hourly' | 'goal' | 'erase' | 'restore' | null;
 
 export function SettingsScreen() {
-  const { settings, today, typical } = useData();
-  const [edit, setEdit] = useState<Edit>(null);
+  const { settings, today, typical, sustainable } = useData();
+  const ask = useRoute().query.has('budget');
+  const [edit, setEdit] = useState<Edit>(ask ? 'limit' : null);
   const [theme, pickTheme] = useState<ThemeChoice>(getTheme);
   const [safe, setSafe] = useState<boolean | null>(null);
   const ivy = useRef<HTMLInputElement>(null);
@@ -41,9 +42,9 @@ export function SettingsScreen() {
 
   return (
     <SubPage title="Einstellungen">
-      <RowLink value={settings.weeklyLimitCents ? euroRound(settings.weeklyLimitCents) : 'Keiner'} onClick={() => setEdit('limit')}>Wochenrahmen</RowLink>
+      <RowLink value={settings.weeklyLimitCents ? euroRound(settings.weeklyLimitCents) : 'Offen'} onClick={() => setEdit('limit')}>Wochenbudget</RowLink>
       <RowLink value={settings.hourlyCents ? euro(settings.hourlyCents) : 'Offen'} onClick={() => setEdit('hourly')}>Stundenlohn (netto)</RowLink>
-      <RowLink value={settings.goal ? settings.goal.name : 'Offen'} onClick={() => setEdit('goal')}>Wofür du sparst</RowLink>
+      <RowLink value={settings.goal ? settings.goal.name : 'Offen'} onClick={() => setEdit('goal')}>Sparziel</RowLink>
       <RowLink onClick={() => go('/kategorien')}>Kategorien</RowLink>
 
       <Section title="Darstellung">
@@ -66,8 +67,8 @@ export function SettingsScreen() {
       <input ref={backup} type="file" accept=".json,application/json" hidden onChange={read(restoreFile)} />
 
       {edit === 'limit' && (
-        <AmountSheet title="Wochenrahmen" label="Pro Woche" value={settings.weeklyLimitCents} onClose={() => setEdit(null)} onSave={(c) => updateSettings({ weeklyLimitCents: c })}
-          hint={`Für Alltag und Extras, ohne Fixkosten.${typical !== null ? ` Typisch sind bei dir etwa ${euroRound(typical)}.` : ''} Darf ruhig knapp sein.`} />
+        <AmountSheet title="Wochenbudget" label="Pro Woche" value={settings.weeklyLimitCents} onClose={() => setEdit(null)} onSave={(c) => updateSettings({ weeklyLimitCents: c })}
+          hint={`Für Alltag und Extras, ohne Fixkosten.${typical !== null ? ` Bisher gibst du in einer typischen Woche etwa ${euroRound(typical)} aus.` : ''}${sustainable !== null ? ` Dein Einkommen reicht für etwa ${euroRound(sustainable)}, wenn alle Fixkosten eingetragen sind.` : ''}`} />
       )}
       {edit === 'hourly' && <WageSheet onClose={() => setEdit(null)} />}
       {edit === 'goal' && <GoalSheet settings={settings} onClose={() => setEdit(null)} />}
@@ -89,7 +90,7 @@ export function SettingsScreen() {
   );
 }
 
-function GoalSheet({ settings, onClose }: { settings: Settings; onClose: () => void }) {
+export function GoalSheet({ settings, onClose }: { settings: Settings; onClose: () => void }) {
   const { accounts } = useData();
   const g = settings.goal;
   const [name, setName] = useState(g?.name ?? '');
@@ -97,11 +98,11 @@ function GoalSheet({ settings, onClose }: { settings: Settings; onClose: () => v
   const [accountId, setAccount] = useState(g?.accountId ?? accounts.find((a) => a.kind === 'savings' && !a.archived)?.id ?? '');
   const cents = parseCents(text) ?? 0;
   return (
-    <Sheet title="Wofür du sparst" onClose={onClose}>
+    <Sheet title="Sparziel" onClose={onClose}>
       <div className="space-y-5">
-        <p className="text-muted">Bei jedem Wunsch siehst du dann, wie viel vom Ziel er kostet.</p>
-        <Field label="Ziel">{(id) => <TextInput id={id} value={name} onChange={setName} maxLength={30} placeholder="Zum Beispiel: Japan" />}</Field>
-        <Field label="Kostet etwa">{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
+        <p className="text-muted">Bei größeren Wünschen siehst du dann, wie viel vom Ziel sie kosten.</p>
+        <Field label="Wofür sparst du?">{(id) => <TextInput id={id} value={name} onChange={setName} maxLength={30} placeholder="Zum Beispiel: Notgroschen" />}</Field>
+        <Field label="Wie viel brauchst du?">{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
         <Field label="Gespart wird auf">{(id) => <select id={id} value={accountId} onChange={(e) => setAccount(e.target.value)} className={inputClass}><option value="">Kein bestimmtes Konto</option>{accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Field>
         <Button disabled={!name.trim() || cents === 0} onClick={async () => { await updateSettings({ goal: { name: name.trim(), cents, ...(accountId ? { accountId } : {}) } }); onClose(); }}>Speichern</Button>
         {g && <Button variant="text" className="!mt-2" onClick={async () => { await updateSettings({ goal: undefined }); onClose(); }}>Entfernen</Button>}

@@ -4,7 +4,7 @@ import { centsToInput, euro, parseCents, pressKey, type Key } from '../money';
 import { addDays, addMonthsClamped, dayLabel, daysBetween, weekStart } from '../time';
 import * as S from '../stats';
 import * as P from '../pause';
-import { dueBookings, following, yearlyCosts } from '../recurring';
+import { dueBookings, following, monthlyReserve, subscriptionToCheck, yearlyCosts } from '../recurring';
 import { readBackup, writeBackup, writeCsv } from '../backup';
 import { parseCsv } from '../csv';
 import { DEFAULT_CATEGORIES } from '../categories';
@@ -124,13 +124,15 @@ describe('pause', () => {
     expect(P.isReady(w, 3 * 86_400_000)).toBe(true);
   });
   it('turns prices into work, goal or weeks', () => {
-    expect(P.workTime(1000, 2000)).toBe('≈ 30 Minuten');
-    expect(P.workTime(2000, 2000)).toBe('≈ 1 Stunde');
-    expect(P.workTime(18000, 2000)).toBe('≈ 9 Stunden');
-    expect(P.priceFacts(18000, { hourlyCents: 2000, goal: { name: 'Japan', cents: 200000 } }, 1)).toEqual(['≈ 9 Stunden Arbeit', '9 % von „Japan“']);
-    expect(P.priceFacts(30000, {}, 15000)).toEqual(['So viel wie 2-mal deine typische Woche']);
-    expect(P.priceFacts(15000, { weeklyLimitCents: 15000 }, null)).toEqual(['So viel wie ein ganzer Wochenrahmen']);
-    expect(P.priceFacts(7500, { weeklyLimitCents: 15000 }, null)).toEqual(['50 % deines Wochenrahmens']);
+    expect(P.workTime(1000, 2000)).toBe('Etwa 30 Minuten');
+    expect(P.workTime(2000, 2000)).toBe('Etwa 1 Stunde');
+    expect(P.workTime(18000, 2000)).toBe('Etwa 9 Stunden');
+    expect(P.priceFacts(18000, { hourlyCents: 2000, goal: { name: 'Japan', cents: 200000 } }, 1)).toEqual(['Etwa 9 Stunden Arbeit', '9 % von deinem Sparziel „Japan“']);
+    // A share too small to be felt is left out; the week says more.
+    expect(P.priceFacts(3000, { hourlyCents: 2000, weeklyLimitCents: 15000, goal: { name: 'Japan', cents: 200000 } }, null)).toEqual(['Etwa 1,5 Stunden Arbeit', '20 % deines Wochenbudgets']);
+    expect(P.priceFacts(30000, {}, 15000)).toEqual(['So viel wie 2 typische Wochen']);
+    expect(P.priceFacts(15000, { weeklyLimitCents: 15000 }, null)).toEqual(['Ein ganzes Wochenbudget']);
+    expect(P.priceFacts(7500, { weeklyLimitCents: 15000 }, null)).toEqual(['50 % deines Wochenbudgets']);
     expect(P.priceFacts(18000, {}, null)).toEqual([]);
   });
   it('reads what shops share', () => {
@@ -162,8 +164,8 @@ describe('backup and csv', () => {
     accounts: [{ id: 'giro', name: 'Giro; "Haupt"', kind: 'giro', openingCents: 5, order: 0 }],
     categories: DEFAULT_CATEGORIES as Category[],
     txs: [tx({ note: '=1+1', worth: 'no' }), tx({ type: 'income', note: 'zurück' }), tx({ type: 'adjust', cents: -1234, categoryId: undefined })],
-    recurring: [], wishes: [{ id: 'w', name: 'x', cents: 1, createdAt: 1, decideAt: 2, status: 'dropped', decidedAt: 3 }],
-    settings: { weeklyLimitCents: 15000, goal: { name: 'Japan', cents: 1 } },
+    recurring: [{ id: 'r', name: 'Abo', type: 'expense', cents: 5, accountId: 'g', categoryId: 'abos', every: 'month', anchor: '2026-01-01', next: '2027-01-01', checkedAt: 7 }], wishes: [{ id: 'w', name: 'x', cents: 1, createdAt: 1, decideAt: 2, status: 'dropped', decidedAt: 3, reason: 'deal' }],
+    settings: { weeklyLimitCents: 15000, goal: { name: 'Japan', cents: 1 }, startedAt: 5, plan: 'x' },
   };
   it('restores exactly what was saved', () => expect(readBackup(writeBackup(data, new Date()))).toEqual(JSON.parse(JSON.stringify(data))));
   it('refuses other files with a readable message', () => {
@@ -176,5 +178,94 @@ describe('backup and csv', () => {
     expect(rows.slice(1).map((r) => [r[1], r[2]])).toEqual([['Ausgabe', '-10,00'], ['Erstattung', '10,00'], ['Abgleich', '-12,34']]);
     expect(rows[1]![6]).toBe("'=1+1");
     expect(rows[1]![4]).toBe('Giro; "Haupt"');
+  });
+});
+
+describe('small purchases, subscriptions, reasons', () => {
+  const today = '2026-12-21';
+  it('asks about small extras together, from three on', () => {
+    const coffee = [1, 2, 3].map((i) => tx({ cents: 390, categoryId: 'essen-gehen', day: `2026-12-1${i}` }));
+    expect(S.toRate(coffee.slice(0, 2), cats, today)).toEqual([]);
+    const [item] = S.toRate([...coffee, tx({ cents: 200, categoryId: 'lebensmittel', day: '2026-12-11' })], cats, today);
+    expect(item).toMatchObject({ cents: 1170, categoryId: 'essen-gehen' });
+    expect(item!.txs).toHaveLength(3);
+  });
+  const abo = (p: Partial<Recurring> = {}): Recurring => ({ id: 'a', name: 'Musik', type: 'expense', cents: 1099, accountId: 'g', categoryId: 'abos', every: 'month', anchor: '2026-06-01', next: '2027-01-01', ...p });
+  it('asks for a subscription every 90 days, dearest first, never for rent or a new one', () => {
+    const now = new Date('2026-12-21T12:00').getTime();
+    const day = 86_400_000;
+    expect(subscriptionToCheck([abo(), abo({ id: 'b', cents: 9000, every: 'year' }), abo({ id: 'm', cents: 90000, categoryId: 'wohnen' })], cats, now)?.id).toBe('a');
+    expect(subscriptionToCheck([abo({ checkedAt: now - 89 * day })], cats, now)).toBeNull();
+    expect(subscriptionToCheck([abo({ checkedAt: now - 91 * day })], cats, now)?.id).toBe('a');
+    expect(subscriptionToCheck([abo({ paused: true }), abo({ anchor: '2026-12-01' })], cats, now)).toBeNull();
+    expect(monthlyReserve([abo(), abo({ every: 'year', cents: 12000 }), abo({ every: 'quarter', cents: 3000 })])).toBe(2000);
+  });
+  it('names the reason that rarely survives the wait', () => {
+    const w = (reason: Wish['reason'], status: Wish['status']): Wish => ({ id: 'w', name: 'x', cents: 1, createdAt: 0, decideAt: 0, status, ...(reason ? { reason } : {}) });
+    expect(P.reasonInsight([w('deal', 'dropped'), w('deal', 'dropped')])).toBeNull();
+    expect(P.reasonInsight([w('deal', 'dropped'), w('deal', 'dropped'), w('deal', 'bought'), w('need', 'bought'), w('need', 'bought'), w('need', 'bought'), w('deal', 'waiting')])).toEqual({ reason: 'deal', dropped: 2, total: 3 });
+  });
+});
+
+describe('putting aside and own yardsticks', () => {
+  const accounts: Account[] = [
+    { id: 'g', name: 'Giro', kind: 'giro', openingCents: 0, order: 0 },
+    { id: 's', name: 'Spar', kind: 'savings', openingCents: 0, order: 1 },
+    { id: 'd', name: 'Depot', kind: 'invest', openingCents: 0, order: 2 },
+  ];
+  const rec = (type: Recurring['type'], cents: number, p: Partial<Recurring> = {}): Recurring => ({ id: type, name: type, type, cents, accountId: 'g', every: 'month', anchor: '2026-01-01', next: '2027-01-01', ...p });
+  it('what the income carries per week, only when it can be known', () => {
+    expect(S.sustainableWeek([rec('income', 200000)], accounts)).toBeNull();
+    expect(S.sustainableWeek([rec('income', 200000), rec('expense', 90000)], accounts)).toBe(25000);
+    expect(S.sustainableWeek([rec('income', 200000), rec('expense', 90000), rec('transfer', 30000, { toAccountId: 's' })], accounts)).toBe(18000);
+    expect(S.sustainableWeek([rec('income', 80000), rec('expense', 90000)], accounts)).toBeNull();
+  });
+  it('leftover only after the week, without what is already aside or missing', () => {
+    const d = (txs: Tx[], startedAt = 0) => ({ txs, accounts, settings: { weeklyLimitCents: 15000, startedAt } });
+    const spent = tx({ accountId: 'g', cents: 9000, day: '2026-12-15' });
+    const week = '2026-12-14';
+    expect(S.leftover(d([spent]), cats, week, '2026-12-19')).toBeNull();
+    expect(S.leftover(d([spent]), cats, week, '2026-12-20')).toBe(6000);
+    expect(S.leftover(d([spent]), cats, week, '2026-12-21')).toBe(6000);
+    expect(S.leftover(d([spent], new Date('2026-12-17T12:00').getTime()), cats, week, '2026-12-21')).toBeNull();
+    const aside = tx({ type: 'transfer', accountId: 'g', toAccountId: 's', cents: 2000, day: '2026-12-16' });
+    const missing = tx({ type: 'adjust', accountId: 'g', cents: -1000, day: '2026-12-21' });
+    expect(S.leftover(d([spent, aside, missing]), cats, week, '2026-12-21')).toBe(3000);
+    expect(S.leftover(d([spent, tx({ accountId: 'g', cents: 5800, day: week })]), cats, week, '2026-12-21')).toBeNull();
+  });
+  it('never shows someone below their means how much more they could spend', () => {
+    expect(S.yardstick(15000, 27000)).toEqual({ cents: 15000, kind: 'typical' });
+    expect(S.yardstick(30000, 27000)).toEqual({ cents: 27000, kind: 'sustainable' });
+    expect(S.yardstick(null, 27000)).toBeNull();
+  });
+  it('weighs „worth it“ in euros, not in number of coffees', () => {
+    const coffee = Array.from({ length: 10 }, () => tx({ cents: 400, categoryId: 'essen-gehen', worth: 'no' }));
+    expect(S.worthRows([...coffee, tx({ cents: 6000, categoryId: 'essen-gehen', worth: 'yes' })])).toEqual([{ categoryId: 'essen-gehen', count: 11, cents: 10000, worthCents: 6000 }]);
+    expect(S.commonNote(coffee.map((t) => ({ ...t, note: 'Kaffee' })))).toBe('Kaffee');
+    expect(S.commonNote([tx({ note: 'a' }), tx({ note: 'b' })])).toBeUndefined();
+  });
+  it('finds where saved money goes', () => {
+    expect(S.savingRoute(accounts, 'd')).toMatchObject({ from: { id: 'g' }, to: { id: 'd' } });
+    expect(S.savingRoute(accounts, undefined)?.to.id).toBe('s');
+    expect(S.savingRoute(accounts.slice(0, 1), undefined)).toBeNull();
+  });
+  it('goal: first what is done, later what is left', () => {
+    expect(S.goalWords(40000, 100000)).toBe(`Schon 400${NB}€ von 1.000${NB}€`);
+    expect(S.goalWords(60000, 100000)).toBe(`Nur noch 400${NB}€ bis 1.000${NB}€`);
+    expect(S.goalWords(120000, 100000)).toContain('Geschafft');
+  });
+  it('before and after: own weeks only, enough of them', () => {
+    const weeks = (from: string, k: number, cents: number) => Array.from({ length: k }, (_, i) => tx({ day: addDays(from, i * 7), cents }));
+    const start = new Date('2026-08-31T12:00').getTime();
+    const later = [...weeks('2026-08-31', 4, 18000), ...weeks('2026-09-28', 4, 12000)];
+    expect(S.change(later, cats, '2026-10-26', start)).toEqual({ from: 'start', before: 18000, after: 12000 });
+    expect(S.change(later, cats, '2026-10-25', start)).toBeNull();
+    expect(S.change([...weeks('2026-07-06', 8, 20000), ...later], cats, '2026-10-26', start)).toEqual({ from: 'import', before: 20000, after: 12000 });
+    expect(S.change(later, cats, '2026-10-26', undefined)).toBeNull();
+  });
+  it('past the budget there are steps, no failure and no remainder', () => {
+    const all = [0, 1, 40, 55, 80, 100, 110, 200].map((x) => S.frameWords(x * 100, 10000));
+    expect(new Set(all).size).toBe(all.length);
+    for (const s of all) expect(s).not.toMatch(/\d|noch \d|verfehlt|überzogen/);
   });
 });

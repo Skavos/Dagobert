@@ -19,9 +19,9 @@ describe('repo', () => {
     await R.setUp([], {});
     const d = await R.loadAll();
     expect(d.categories).toHaveLength(14);
-    expect(d.settings).toEqual({ weeklyLimitCents: 100, onboarded: true });
+    expect(d.settings).toEqual({ weeklyLimitCents: 100, onboarded: true, startedAt: expect.any(Number) });
     await R.updateSettings({ weeklyLimitCents: undefined });
-    expect((await R.loadAll()).settings).toEqual({ onboarded: true });
+    expect((await R.loadAll()).settings).toEqual({ onboarded: true, startedAt: expect.any(Number) });
   });
   it('buying closes the wish, deleting the purchase reopens it, undo restores both', async () => {
     const w = await R.addWish('Lampe', 500, 1);

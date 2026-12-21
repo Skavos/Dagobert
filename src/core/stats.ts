@@ -1,5 +1,7 @@
-import type { Account, Category, CategoryGroup, Cents, Data, DayKey, Tx, Worth } from './types';
-import { addDays, monthOf, weekStart } from './time';
+import type { Account, Category, CategoryGroup, Cents, Data, DayKey, Recurring, Tx } from './types';
+import { euroRound } from './money';
+import { yearly } from './recurring';
+import { addDays, dayKey, monthOf, weekStart } from './time';
 
 export type CatMap = Map<string, Category>;
 export const catMap = (cs: Category[]): CatMap => new Map(cs.map((c) => [c.id, c]));
@@ -39,24 +41,81 @@ export interface WeekPoint {
 export function weekSeries(txs: Tx[], cats: CatMap, today: DayKey, n: number): WeekPoint[] {
   const first = txs.reduce<DayKey | null>((a, t) => (a === null || t.day < a ? t.day : a), null);
   if (first === null) return [];
+  // One pass over the bookings, however many weeks there are.
+  const perDay = new Map<DayKey, Cents>();
+  for (const t of txs) perDay.set(t.day, (perDay.get(t.day) ?? 0) + openSpendOf(t, cats));
+  const perWeek = new Map<DayKey, Cents>();
+  for (const [day, c] of perDay) perWeek.set(weekStart(day), (perWeek.get(weekStart(day)) ?? 0) + c);
   const start = weekStart(first);
   const out: WeekPoint[] = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const monday = addDays(weekStart(today), -7 * i);
-    if (monday >= start) out.push({ monday, cents: weekSpend(txs, cats, monday) });
+  for (let monday = weekStart(today); monday >= start && out.length < n; monday = addDays(monday, -7)) {
+    out.unshift({ monday, cents: Math.max(0, perWeek.get(monday) ?? 0) });
   }
   return out;
 }
 
+const median = (xs: Cents[]): Cents => {
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return s.length % 2 ? s[mid]! : Math.round((s[mid - 1]! + s[mid]!) / 2);
+};
+
+/** Complete weeks, oldest first; the very first week is usually a partial one. */
+function fullWeeks(txs: Tx[], cats: CatMap, today: DayKey, n: number): WeekPoint[] {
+  const first = txs.reduce<DayKey>((a, t) => (t.day < a ? t.day : a), today);
+  return weekSeries(txs, cats, today, n + 1).slice(0, -1).filter((w) => w.monday >= first);
+}
+
 /** Median of the last complete weeks – one expensive week does not distort it. Needs three. */
 export function typicalWeek(txs: Tx[], cats: CatMap, today: DayKey): Cents | null {
-  const weeks = weekSeries(txs, cats, today, 9).slice(0, -1);
-  // The very first week is usually a partial one.
-  const first = txs.reduce<DayKey>((a, t) => (t.day < a ? t.day : a), today);
-  const full = weeks.filter((w) => w.monday >= first).map((w) => w.cents).sort((a, b) => a - b);
-  if (full.length < 3) return null;
-  const mid = full.length >> 1;
-  return full.length % 2 ? full[mid]! : Math.round((full[mid - 1]! + full[mid]!) / 2);
+  const full = fullWeeks(txs, cats, today, 8);
+  return full.length < 3 ? null : median(full.map((w) => w.cents));
+}
+
+/**
+ * The line to compare weeks with if there is no budget. What the income carries is only shown to
+ * someone above it; to everybody else it would read as permission to spend more.
+ */
+export function yardstick(typical: Cents | null, sustainable: Cents | null): { cents: Cents; kind: 'typical' | 'sustainable' } | null {
+  if (typical === null) return null;
+  return sustainable !== null && typical > sustainable ? { cents: sustainable, kind: 'sustainable' } : { cents: typical, kind: 'typical' };
+}
+
+export interface Change {
+  /** `import`: weeks from before the app; `start`: the first weeks with it. */
+  from: 'import' | 'start';
+  before: Cents;
+  after: Cents;
+}
+
+/**
+ * Does the app change anything? Compares only with your own earlier weeks, medians of at least
+ * four. Not a controlled experiment, but the only honest answer the app can give.
+ */
+export function change(txs: Tx[], cats: CatMap, today: DayKey, startedAt: number | undefined): Change | null {
+  if (!startedAt) return null;
+  const start = dayKey(new Date(startedAt));
+  const weeks = fullWeeks(txs, cats, today, 600);
+  const pre = weeks.filter((w) => addDays(w.monday, 7) <= start).slice(-8).map((w) => w.cents);
+  const post = weeks.filter((w) => w.monday >= start).map((w) => w.cents);
+  if (pre.length >= 4 && post.length >= 4) return { from: 'import', before: median(pre), after: median(post.slice(-4)) };
+  if (post.length >= 8) return { from: 'start', before: median(post.slice(0, 4)), after: median(post.slice(-4)) };
+  return null;
+}
+
+/**
+ * What the regular income carries per week once fixed costs and saving are gone, rounded down to
+ * 5 €. Only with an income and at least one fixed cost, otherwise the number would be far too high.
+ */
+export function sustainableWeek(recurring: Recurring[], accounts: Account[]): Cents | null {
+  const active = recurring.filter((r) => !r.paused);
+  const sum = (type: Recurring['type']) => active.filter((r) => r.type === type).reduce((a, r) => a + yearly(r), 0);
+  const saving = active.filter((r) => r.type === 'transfer' && isSaving(accounts, r.toAccountId)).reduce((a, r) => a + yearly(r), 0);
+  const income = sum('income');
+  const fixed = sum('expense');
+  if (!income || !fixed) return null;
+  const week = Math.floor((income - fixed - saving) / 52 / 500) * 500;
+  return week > 0 ? week : null;
 }
 
 /**
@@ -66,12 +125,16 @@ export function typicalWeek(txs: Tx[], cats: CatMap, today: DayKey): Cents | nul
 export function frameWords(spent: Cents, limit: Cents): string {
   const r = limit > 0 ? spent / limit : 1;
   if (spent <= 0) return 'Noch nichts ausgegeben.';
-  if (r < 0.2) return 'Ein kleiner Teil deines Wochenrahmens.';
-  if (r < 0.42) return 'Etwa ein Drittel deines Wochenrahmens.';
-  if (r < 0.6) return 'Etwa die Hälfte deines Wochenrahmens.';
-  if (r < 0.85) return 'Etwa drei Viertel deines Wochenrahmens.';
-  if (r <= 1) return 'Dein Wochenrahmen ist fast voll.';
-  return 'Mehr als dein Wochenrahmen. Montag beginnt ein neuer.';
+  if (r < 0.18) return 'Ein kleiner Teil deines Wochenbudgets.';
+  if (r < 0.29) return 'Etwa ein Viertel deines Wochenbudgets.';
+  if (r < 0.42) return 'Etwa ein Drittel deines Wochenbudgets.';
+  if (r < 0.58) return 'Etwa die Hälfte deines Wochenbudgets.';
+  if (r < 0.71) return 'Etwa zwei Drittel deines Wochenbudgets.';
+  if (r < 0.88) return 'Etwa drei Viertel deines Wochenbudgets.';
+  if (r <= 1) return 'Dein Wochenbudget ist fast aufgebraucht.';
+  // Two steps past the line instead of „failed“, and something to do now instead of „next week“.
+  if (r <= 1.15) return 'Knapp über deinem Wochenbudget. Das kommt vor.';
+  return 'Über deinem Wochenbudget. Was warten kann, wartet bis Montag.';
 }
 
 export interface MonthSummary {
@@ -130,30 +193,47 @@ export function balances(accounts: Account[], txs: Tx[]): Map<string, Cents> {
 
 /* ---- Looking back: was it worth it? ---- */
 
-/** Small amounts are not worth a question. */
+/** Below this a single purchase is not worth a question – several of the same kind are. */
 export const RATE_MIN_CENTS = 1000;
 export const RATE_MAX = 5;
+const BUNDLE_MIN = 3;
+
+/** One question: a single purchase, or small ones of the same category taken together. */
+export interface RateItem {
+  txs: Tx[];
+  categoryId: string | undefined;
+  cents: Cents;
+}
+
+/** „3-mal Kaffee“ says more than „3-mal Essen gehen“ if all the notes agree. */
+export const commonNote = (txs: Tx[]): string | undefined => (txs.every((t) => t.note === txs[0]!.note) ? txs[0]!.note : undefined);
 
 /**
  * Up to five extras to look back on: at least a day old (the first glow is over), at most three
- * weeks (still remembered), biggest first.
+ * weeks (still remembered), biggest first. Small unplanned purchases are the ones people regret
+ * most, so they are asked about as a bundle instead of being skipped.
  */
-export function toRate(txs: Tx[], cats: CatMap, today: DayKey): Tx[] {
+export function toRate(txs: Tx[], cats: CatMap, today: DayKey): RateItem[] {
   const from = addDays(today, -21);
-  return txs
-    .filter(
-      (t) =>
-        t.type === 'expense' && !t.worth && !t.recurringId && t.cents >= RATE_MIN_CENTS &&
-        t.day < today && t.day >= from && groupOf(t, cats) === 'extra',
-    )
-    .sort((a, b) => b.cents - a.cents || (a.day < b.day ? 1 : -1))
-    .slice(0, RATE_MAX);
+  const items: RateItem[] = [];
+  const small = new Map<string | undefined, Tx[]>();
+  for (const t of txs) {
+    if (t.type !== 'expense' || t.worth || t.recurringId || t.day >= today || t.day < from || groupOf(t, cats) !== 'extra') continue;
+    if (t.cents >= RATE_MIN_CENTS) items.push({ txs: [t], categoryId: t.categoryId, cents: t.cents });
+    else small.set(t.categoryId, [...(small.get(t.categoryId) ?? []), t]);
+  }
+  for (const [categoryId, list] of small) {
+    if (list.length >= BUNDLE_MIN) items.push({ txs: list, categoryId, cents: list.reduce((a, t) => a + t.cents, 0) });
+  }
+  return items.sort((a, b) => b.cents - a.cents || (a.txs[0]!.day < b.txs[0]!.day ? 1 : -1)).slice(0, RATE_MAX);
 }
 
 export interface WorthRow {
   categoryId: string;
-  counts: Record<Worth, number>;
-  total: number;
+  count: number;
+  cents: Cents;
+  /** Money that was worth it. In euros, so that twenty coffees do not outweigh one dinner. */
+  worthCents: Cents;
 }
 
 /** Ratings per category, from three on (fewer say nothing), most regretted first. */
@@ -161,12 +241,13 @@ export function worthRows(txs: Tx[]): WorthRow[] {
   const m = new Map<string, WorthRow>();
   for (const t of txs) {
     if (!t.worth || !t.categoryId) continue;
-    const r = m.get(t.categoryId) ?? { categoryId: t.categoryId, counts: { yes: 0, mixed: 0, no: 0 }, total: 0 };
-    r.counts[t.worth]++;
-    r.total++;
+    const r = m.get(t.categoryId) ?? { categoryId: t.categoryId, count: 0, cents: 0, worthCents: 0 };
+    r.count++;
+    r.cents += t.cents;
+    if (t.worth === 'yes') r.worthCents += t.cents;
     m.set(t.categoryId, r);
   }
-  return [...m.values()].filter((r) => r.total >= 3).sort((a, b) => a.counts.yes / a.total - b.counts.yes / b.total);
+  return [...m.values()].filter((r) => r.count >= 3).sort((a, b) => a.worthCents / a.cents - b.worthCents / b.cents);
 }
 
 /** The week to look back on: Sunday evening the current one, Monday–Wednesday the last one. */
@@ -181,4 +262,43 @@ export function daysSinceEntry(txs: Tx[], now: number): number | null {
   let last = 0;
   for (const t of txs) if (!t.recurringId && t.createdAt > last) last = t.createdAt;
   return last ? Math.floor((now - last) / 86_400_000) : null;
+}
+
+/* ---- Putting money aside ---- */
+
+const isSaving = (accounts: Account[], id: string | undefined): boolean => {
+  const kind = accounts.find((a) => a.id === id)?.kind;
+  return kind === 'savings' || kind === 'invest';
+};
+
+/** From where to where money not spent can go; null without a savings account. */
+export function savingRoute(accounts: Account[], goalAccountId: string | undefined): { from: Account; to: Account } | null {
+  const open = accounts.filter((a) => !a.archived);
+  const to = open.find((a) => a.id === goalAccountId && isSaving(open, a.id)) ?? open.find((a) => a.kind === 'savings');
+  const from = open.find((a) => a.kind === 'giro');
+  return to && from ? { from, to } : null;
+}
+
+/**
+ * What a finished week left over, minus what was already put aside or turned out to be missing.
+ * Said only when the week is ending (Sunday evening) or over: before that it would read as permission to spend.
+ */
+export function leftover(d: Pick<Data, 'txs' | 'accounts' | 'settings'>, cats: CatMap, monday: DayKey, today: DayKey): Cents | null {
+  const { weeklyLimitCents: limit, startedAt } = d.settings;
+  if (!limit || today < addDays(monday, 6) || (startedAt && dayKey(new Date(startedAt)) > monday)) return null;
+  let rest = limit - weekSpend(d.txs, cats, monday);
+  for (const t of d.txs) {
+    if (t.day < monday) continue;
+    if (t.type === 'transfer' && !t.recurringId && isSaving(d.accounts, t.toAccountId)) rest -= t.cents;
+    if (t.type === 'adjust' && t.cents < 0 && !isInvest(d.accounts, t.accountId)) rest += t.cents;
+  }
+  return rest >= 500 ? rest : null;
+}
+
+const isInvest = (accounts: Account[], id: string): boolean => accounts.find((a) => a.id === id)?.kind === 'invest';
+
+/** Early on what is done motivates more, later what is left (Koo & Fishbach 2012). */
+export function goalWords(saved: Cents, goal: Cents): string {
+  if (saved >= goal) return `Geschafft: ${euroRound(goal)} sind da.`;
+  return saved * 2 < goal ? `Schon ${euroRound(saved)} von ${euroRound(goal)}` : `Nur noch ${euroRound(goal - saved)} bis ${euroRound(goal)}`;
 }

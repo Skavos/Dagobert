@@ -152,7 +152,7 @@ export function Section({ title, action, children }: { title: string; action?: R
 export function RowLink({ children, value, onClick }: { children: ReactNode; value?: ReactNode; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 border-b border-line py-2 text-left last:border-0 active:bg-sunk">
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className="min-w-0 flex-1 hyphens-auto break-words">{children}</span>
       {value !== undefined && <span className="tnum text-muted">{value}</span>}
       <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
     </button>

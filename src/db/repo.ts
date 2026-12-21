@@ -60,9 +60,9 @@ function reopened(w: Wish): Wish {
   return { ...rest, status: 'waiting' };
 }
 
-export async function addWish(name: string, cents: Cents, days: number, link?: string): Promise<Wish> {
+export async function addWish(name: string, cents: Cents, days: number, more: Pick<Wish, 'link' | 'reason'> = {}): Promise<Wish> {
   const now = Date.now();
-  const w: Wish = { id: newId(), name, cents, createdAt: now, decideAt: now + days * DAY_MS, status: 'waiting', ...(link ? { link } : {}) };
+  const w: Wish = { id: newId(), name, cents, createdAt: now, decideAt: now + days * DAY_MS, status: 'waiting', ...more };
   await db.wishes.put(w);
   return w;
 }
@@ -102,7 +102,7 @@ export async function setUp(accounts: Account[], settings: Settings): Promise<vo
   await db.transaction('rw', TABLES, async () => {
     if ((await db.categories.count()) === 0) await db.categories.bulkPut(DEFAULT_CATEGORIES);
     await db.accounts.bulkPut(accounts);
-    await updateSettings({ ...settings, onboarded: true });
+    await updateSettings({ startedAt: Date.now(), ...settings, onboarded: true });
   });
 }
 
@@ -114,7 +114,8 @@ export async function applyIvy(im: IvyImport): Promise<number> {
     await db.accounts.bulkPut(im.accounts);
     await db.categories.bulkPut(im.categories);
     await db.txs.bulkPut(fresh);
-    await updateSettings({ onboarded: true });
+    const startedAt = (await db.settings.get('main'))?.startedAt ?? Date.now();
+    await updateSettings({ onboarded: true, startedAt });
     return fresh.length;
   });
 }

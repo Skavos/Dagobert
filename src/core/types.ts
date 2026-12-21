@@ -66,7 +66,12 @@ export interface Recurring {
   /** Next occurrence that has not been booked yet. */
   next: DayKey;
   paused?: boolean;
+  /** When „Nutzt du das noch?“ was last answered with yes. */
+  checkedAt?: number;
 }
+
+/** Why it is tempting right now – noted while it is, read again when the wait is over. */
+export type WishReason = 'need' | 'joy' | 'deal' | 'mood';
 
 export type WishStatus = 'waiting' | 'bought' | 'dropped';
 
@@ -80,6 +85,7 @@ export interface Wish {
   decideAt: number;
   status: WishStatus;
   decidedAt?: number;
+  reason?: WishReason;
 }
 
 export interface Settings {
@@ -97,6 +103,13 @@ export interface Settings {
   /** The one recommendation (save first, on a separate account) was seen. */
   savingHintSeen?: boolean;
   onboarded?: boolean;
+  /** First day with the app; separates before from after. */
+  startedAt?: number;
+  /** One resolution for next time, made in the weekly look back. */
+  plan?: string;
+  /** Hints that were put away: the backup one returns after two weeks, the budget one never. */
+  backupHintAt?: number;
+  budgetHintSeen?: boolean;
 }
 
 export interface Data {

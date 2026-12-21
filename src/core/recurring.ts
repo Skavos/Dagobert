@@ -1,5 +1,5 @@
-import type { Cents, DayKey, Every, Recurring, Tx } from './types';
-import { addDays, addMonthsClamped, monthOf } from './time';
+import type { Category, Cents, DayKey, Every, Recurring, Tx } from './types';
+import { addDays, addMonthsClamped, DAY_MS, monthOf, toDate } from './time';
 
 const MONTHS: Record<Exclude<Every, 'week'>, number> = { month: 1, quarter: 3, year: 12 };
 export const PER_YEAR: Record<Every, number> = { week: 52, month: 12, quarter: 4, year: 1 };
@@ -45,4 +45,21 @@ export const yearly = (r: Pick<Recurring, 'cents' | 'every'>): Cents => r.cents 
 
 export function yearlyCosts(rs: Recurring[]): Cents {
   return rs.filter((r) => r.type === 'expense' && !r.paused).reduce((a, r) => a + yearly(r), 0);
+}
+
+/** A month's share of the bills that do not come every month, so they do not arrive as a surprise. */
+export function monthlyReserve(rs: Recurring[]): Cents {
+  return Math.round(yearlyCosts(rs.filter((r) => r.every === 'quarter' || r.every === 'year')) / 12);
+}
+
+const ASK_AGAIN = 90 * DAY_MS;
+
+/** The dearest subscription to ask „Nutzt du das noch?“ about: at least a month old, every 90 days. */
+export function subscriptionToCheck(rs: Recurring[], cats: Map<string, Category>, now: number): Recurring | null {
+  return (
+    rs
+      .filter((r) => r.type === 'expense' && !r.paused && cats.get(r.categoryId ?? '')?.icon === 'repeat')
+      .filter((r) => now - toDate(r.anchor).getTime() > 30 * DAY_MS && now - (r.checkedAt ?? 0) > ASK_AGAIN)
+      .sort((a, b) => yearly(b) - yearly(a))[0] ?? null
+  );
 }

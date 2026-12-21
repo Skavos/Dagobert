@@ -1,4 +1,4 @@
-import type { Cents, Settings, Wish } from './types';
+import type { Cents, Settings, Wish, WishReason } from './types';
 import { euro } from './money';
 
 /**
@@ -37,20 +37,20 @@ export function waitLabel(w: Wish, now: number): string {
 
 const num = (n: number, digits: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits }).format(n);
 
-/** Price in hours of work: „≈ 45 Minuten“, „≈ 2,5 Stunden“, „≈ 12 Stunden“. */
+/** Price in hours of work: „Etwa 45 Minuten“, „Etwa 2,5 Stunden“, „Etwa 12 Stunden“. */
 export function workTime(cents: Cents, hourly: Cents): string {
   const h = cents / hourly;
   if (h < 0.95) {
     const m = Math.max(5, Math.round((h * 60) / 5) * 5);
-    return `≈ ${m} Minuten`;
+    return `Etwa ${m} Minuten`;
   }
   const r = h < 10 ? Math.round(h * 2) / 2 : Math.round(h);
-  return `≈ ${num(r, 1)} ${r === 1 ? 'Stunde' : 'Stunden'}`;
+  return `Etwa ${num(r, 1)} ${r === 1 ? 'Stunde' : 'Stunden'}`;
 }
 
 /**
  * What a price means, at most two lines: hours of work and the thing you are saving for
- * (opportunity cost only registers when the alternative is concrete). Without both, the week.
+ * (opportunity cost only registers when the alternative is concrete). If one is missing, the week.
  */
 export function priceFacts(cents: Cents, s: Settings, typical: Cents | null): string[] {
   if (cents <= 0) return [];
@@ -58,15 +58,17 @@ export function priceFacts(cents: Cents, s: Settings, typical: Cents | null): st
   if (s.hourlyCents) out.push(`${workTime(cents, s.hourlyCents)} Arbeit`);
   if (s.goal && s.goal.cents > 0) {
     const p = (cents / s.goal.cents) * 100;
-    out.push(p >= 100 ? `Dein ganzes Ziel „${s.goal.name}“` : `${p < 1 ? 'Weniger als 1' : num(p, 0)} % von „${s.goal.name}“`);
+    // „1 % von Japan“ would make the price look small, the opposite of what this line is for.
+    if (p >= 100) out.push(`So viel wie dein ganzes Sparziel „${s.goal.name}“`);
+    else if (p >= 5) out.push(`${num(p, 0)} % von deinem Sparziel „${s.goal.name}“`);
   }
   const week = s.weeklyLimitCents ?? typical;
-  if (out.length === 0 && week) {
+  if (out.length < 2 && week) {
     const r = cents / week;
-    const what = s.weeklyLimitCents ? 'Wochenrahmen' : 'typische Woche';
-    if (r >= 1.75) out.push(`So viel wie ${num(Math.round(r), 0)}-mal dein${s.weeklyLimitCents ? '' : 'e'} ${what}`);
-    else if (r >= 0.9) out.push(`So viel wie ${s.weeklyLimitCents ? 'ein ganzer' : 'eine ganze'} ${what}`);
-    else if (r >= 0.1) out.push(`${num(Math.round(r * 20) * 5, 0)} % ${s.weeklyLimitCents ? 'deines Wochenrahmens' : 'einer typischen Woche'}`);
+    const own = !!s.weeklyLimitCents;
+    if (r >= 1.75) out.push(`So viel wie ${num(Math.round(r), 0)} ${own ? 'Wochenbudgets' : 'typische Wochen'}`);
+    else if (r >= 0.9) out.push(own ? 'Ein ganzes Wochenbudget' : 'So viel wie eine typische Woche');
+    else if (r >= 0.1) out.push(`${num(Math.round(r * 20) * 5, 0)} % ${own ? 'deines Wochenbudgets' : 'einer typischen Woche'}`);
   }
   return out;
 }
@@ -86,6 +88,23 @@ export function wishStats(wishes: Wish[]): WishStats {
     } else if (w.status === 'bought') s.bought++;
   }
   return s;
+}
+
+export const REASONS: { value: WishReason; label: string }[] = [
+  { value: 'need', label: 'Brauche ich' },
+  { value: 'joy', label: 'Macht mir Freude' },
+  { value: 'deal', label: 'Ist im Angebot' },
+  { value: 'mood', label: 'Einfach Lust drauf' },
+];
+export const reasonLabel = (r: WishReason): string => REASONS.find((x) => x.value === r)!.label;
+
+/** The reason that most often did not survive the wait; from three decisions on, if at least half were dropped. */
+export function reasonInsight(wishes: Wish[]): { reason: WishReason; dropped: number; total: number } | null {
+  const rows = REASONS.map(({ value }) => {
+    const done = wishes.filter((w) => w.reason === value && w.status !== 'waiting');
+    return { reason: value, dropped: done.filter((w) => w.status === 'dropped').length, total: done.length };
+  });
+  return rows.filter((r) => r.total >= 3 && r.dropped * 2 >= r.total).sort((a, b) => b.dropped / b.total - a.dropped / a.total || b.total - a.total)[0] ?? null;
 }
 
 export const wishLine = (w: Wish): string => `${w.name} · ${euro(w.cents)}`;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Eye, EyeOff, Plus, X } from 'lucide-react';
 import type { Account, AccountKind } from '../../core/types';
 import { euro, euroRound, parseCents, centsToInput } from '../../core/money';
+import { goalWords } from '../../core/stats';
 import { yearlyCosts } from '../../core/recurring';
 import { db } from '../../db/db';
 import { newId, updateSettings } from '../../db/repo';
@@ -11,12 +12,14 @@ import { Button, Chip, Field, IconButton, MoneyInput, RowLink, Section, Sheet, T
 import { AccountIcon } from '../components/icons';
 import { Reconcile } from '../components/Reconcile';
 import { toast } from '../components/toast';
+import { GoalSheet } from './SettingsScreen';
 
 const KIND: Record<AccountKind, string> = { giro: 'Girokonto', cash: 'Bargeld', savings: 'Sparen', invest: 'Depot' };
 
 export function Accounts() {
   const { accounts, balance, settings, recurring } = useData();
   const [edit, setEdit] = useState<Account | 'new' | null>(null);
+  const [goalOpen, setGoalOpen] = useState(false);
   const [check, setCheck] = useState<Account | null>(null);
   const shown = accounts.filter((a) => !a.archived);
   const hidden = settings.hideBalances;
@@ -47,9 +50,12 @@ export function Accounts() {
       {goal && saved !== null && (
         <Section title={goal.name}>
           <div aria-hidden className="h-2 overflow-hidden rounded-full bg-bar-soft"><div className="h-full rounded-full bg-bar" style={{ width: `${goal.cents ? Math.min(100, (saved / goal.cents) * 100) : 0}%` }} /></div>
-          <p className="mt-2 text-muted">{hidden ? '••••' : euroRound(saved)} von {euroRound(goal.cents)}</p>
+          <p className="mt-2 text-muted">{hidden ? '••••' : goalWords(saved, goal.cents)}</p>
         </Section>
       )}
+
+      {!goal && <Section title="Sparziel"><RowLink onClick={() => setGoalOpen(true)}>Wofür sparst du?</RowLink></Section>}
+      {goalOpen && <GoalSheet settings={settings} onClose={() => setGoalOpen(false)} />}
 
       <SavingHint />
 

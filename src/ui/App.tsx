@@ -13,10 +13,11 @@ import { Bookings } from './screens/Bookings';
 import { RecurringScreen } from './screens/RecurringScreen';
 import { SettingsScreen, CategoriesScreen } from './screens/SettingsScreen';
 import { WeekCheck } from './screens/WeekCheck';
+import { SetAside } from './screens/SetAside';
 
 const TABS = [
   { path: '', label: 'Start', Icon: House },
-  { path: 'warten', label: 'Warten', Icon: Hourglass },
+  { path: 'warten', label: 'Wünsche', Icon: Hourglass },
   null,
   { path: 'rueckblick', label: 'Rückblick', Icon: ChartNoAxesColumn },
   { path: 'konten', label: 'Konten', Icon: WalletCards },
@@ -66,6 +67,7 @@ function Screens() {
     case 'einstellungen': return <SettingsScreen />;
     case 'kategorien': return <CategoriesScreen />;
     case 'woche': return <WeekCheck />;
+    case 'zuruecklegen': return <SetAside cents={Math.max(0, Math.round(Number(query.get('betrag')) || 0))} fallback={query.get('von') === 'wunsch' ? '/warten' : '/'} />;
   }
   const tab = ['warten', 'rueckblick', 'konten'].includes(a) ? a : '';
   return (

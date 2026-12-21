@@ -1,7 +1,7 @@
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { Cents, Data, DayKey } from '../core/types';
-import { balances, catMap, typicalWeek, type CatMap } from '../core/stats';
+import { balances, catMap, sustainableWeek, typicalWeek, type CatMap } from '../core/stats';
 import { dayKey } from '../core/time';
 import { bookDue, loadAll } from '../db/repo';
 
@@ -9,6 +9,7 @@ export interface AppData extends Data {
   cats: CatMap;
   balance: Map<string, Cents>;
   typical: Cents | null;
+  sustainable: Cents | null;
   now: number;
   today: DayKey;
 }
@@ -45,7 +46,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => {
     if (!data) return null;
     const cats = catMap(data.categories);
-    return { ...data, cats, balance: balances(data.accounts, data.txs), typical: typicalWeek(data.txs, cats, today), now, today };
+    return { ...data, cats, balance: balances(data.accounts, data.txs), typical: typicalWeek(data.txs, cats, today), sustainable: sustainableWeek(data.recurring, data.accounts), now, today };
   }, [data, now, today]);
 
   return value && <Ctx value={value}>{children}</Ctx>;

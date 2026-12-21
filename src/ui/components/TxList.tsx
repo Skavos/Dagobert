@@ -17,7 +17,7 @@ function TxRow({ tx }: { tx: Tx }) {
   const refund = isRefund(tx, cats);
   const adjust = tx.type === 'adjust';
 
-  const title = tx.note || (adjust ? (acc?.kind === 'invest' ? 'Wertänderung' : 'Nicht erfasst') : tx.type === 'transfer' ? 'Umbuchung' : (cat?.name ?? 'Ohne Kategorie'));
+  const title = tx.note || (adjust ? (acc?.kind === 'invest' ? 'Wertänderung' : 'Nicht eingetragen') : tx.type === 'transfer' ? 'Umbuchung' : (cat?.name ?? 'Ohne Kategorie'));
   const detail = tx.type === 'transfer' || adjust ? null : [tx.note ? cat?.name : null, refund ? 'Erstattung' : null, tx.worth ? WORTH[tx.worth] : null].filter(Boolean).join(' · ');
   const plus = tx.type === 'income' || (adjust && tx.cents > 0);
   const amount = `${plus ? '+' : tx.type === 'expense' ? '−' : ''}${adjust && tx.cents < 0 ? `−${euro(-tx.cents)}` : euro(tx.cents)}`;

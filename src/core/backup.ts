@@ -24,16 +24,17 @@ const schema = z.object({
     })),
     recurring: z.array(z.object({
       id, name: z.string(), type: z.enum(['expense', 'income', 'transfer']), cents, accountId: id, toAccountId: id.optional(),
-      categoryId: id.optional(), every: z.enum(['week', 'month', 'quarter', 'year']), anchor: day, next: day, paused: z.boolean().optional(),
+      categoryId: id.optional(), every: z.enum(['week', 'month', 'quarter', 'year']), anchor: day, next: day, paused: z.boolean().optional(), checkedAt: time.optional(),
     })),
     wishes: z.array(z.object({
       id, name: z.string(), cents, link: z.string().optional(), createdAt: time, decideAt: time,
-      status: z.enum(['waiting', 'bought', 'dropped']), decidedAt: time.optional(),
+      status: z.enum(['waiting', 'bought', 'dropped']), decidedAt: time.optional(), reason: z.enum(['need', 'joy', 'deal', 'mood']).optional(),
     })),
     settings: z.object({
       weeklyLimitCents: cents.optional(), hourlyCents: cents.optional(), goal: z.object({ name: z.string(), cents, accountId: id.optional() }).optional(),
       lastAccountId: id.optional(), hideBalances: z.boolean().optional(), lastBackupAt: time.optional(),
       checkedWeek: day.optional(), welcomeBackAt: time.optional(), savingHintSeen: z.boolean().optional(), onboarded: z.boolean().optional(),
+      startedAt: time.optional(), plan: z.string().optional(), backupHintAt: time.optional(), budgetHintSeen: z.boolean().optional(),
     }),
   }),
 });

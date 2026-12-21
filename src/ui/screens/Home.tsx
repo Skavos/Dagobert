@@ -1,7 +1,7 @@
 import { Settings as Gear, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { euro, euroRound } from '../../core/money';
-import { frameWords, daysSinceEntry, toRate, weekSpend, weekToCheck } from '../../core/stats';
+import { frameWords, daysSinceEntry, toRate, weekSpend, weekToCheck, yardstick } from '../../core/stats';
 import { isReady, wishLine } from '../../core/pause';
 import { addDays, DAY_MS, shortDay, weekStart } from '../../core/time';
 import { updateSettings } from '../../db/repo';
@@ -10,12 +10,14 @@ import { go } from '../router';
 import { Button, IconButton, Section, TabPage } from '../components/ui';
 import { TxList } from '../components/TxList';
 import { Coin } from '../components/Coin';
+import { PlanLine } from '../components/Plan';
 
 export function Home() {
-  const { txs, cats, today, settings, typical } = useData();
+  const { txs, cats, today, settings, typical, sustainable } = useData();
   const monday = weekStart(today);
   const spent = weekSpend(txs, cats, monday);
   const limit = settings.weeklyLimitCents;
+  const ref = yardstick(typical, sustainable);
   const recent = txs.filter((t) => t.day >= addDays(today, -6) && t.day <= today).slice(0, 12);
 
   return (
@@ -29,12 +31,13 @@ export function Home() {
           <p className="mt-2 text-muted">{frameWords(spent, limit)}</p>
         </>
       ) : (
-        <p className="mt-3 text-muted">{typical !== null ? `Eine typische Woche kostet dich etwa ${euroRound(typical)}.` : `Alltag und Extras seit Montag, ${shortDay(monday)}`}</p>
+        <p className="mt-3 text-muted">{ref ? (ref.kind === 'typical' ? `Eine typische Woche kostet dich etwa ${euroRound(ref.cents)}.` : `Dein Einkommen reicht für etwa ${euroRound(ref.cents)} pro Woche.`) : `Alltag und Extras seit Montag, ${shortDay(monday)}`}</p>
       )}
 
       <Prompt />
 
       <Button variant="outline" className="mt-6" onClick={() => go('/wunsch')}>Ich überlege, etwas zu kaufen</Button>
+      <PlanLine />
 
       <Section title="Zuletzt" action={txs.length > 0 && <button type="button" onClick={() => go('/buchungen')} className="-mr-2 min-h-12 px-2 font-semibold text-accent">Alle</button>}>
         {recent.length ? <TxList txs={recent} /> : <p className="text-muted">Noch nichts eingetragen. Mit dem + trägst du deine nächste Ausgabe ein.</p>}
@@ -60,8 +63,8 @@ function Prompt() {
   if (idle !== null && idle >= 5 && now - (settings.welcomeBackAt ?? 0) > 5 * DAY_MS) {
     const seen = () => updateSettings({ welcomeBackAt: Date.now() });
     return (
-      <Card onOpen={() => { void seen(); go('/konten'); }} action="Kontostand abgleichen" onDismiss={seen}>
-        <strong className="block">Schön, dass du wieder da bist.</strong>Du musst nichts nachtragen. Gleich nur deinen Kontostand ab.
+      <Card onOpen={() => { void seen(); go('/konten'); }} action="Kontostand prüfen" onDismiss={seen}>
+        <strong className="block">Schön, dass du wieder da bist.</strong>Du musst nichts nachtragen. Prüfe nur kurz deinen Kontostand.
       </Card>
     );
   }
@@ -73,10 +76,19 @@ function Prompt() {
       </Card>
     );
   }
+  if (!settings.weeklyLimitCents && d.typical !== null && !settings.budgetHintSeen) {
+    const seen = () => updateSettings({ budgetHintSeen: true });
+    return (
+      <Card onOpen={() => { void seen(); go('/einstellungen?budget'); }} action="Wochenbudget festlegen" onDismiss={seen}>
+        <strong className="block">Jetzt kennst du deine Wochen.</strong>Eine typische kostet etwa {euroRound(d.typical)}. Willst du dir ein Budget setzen?
+      </Card>
+    );
+  }
+  if (now - (settings.backupHintAt ?? 0) < 14 * DAY_MS) return null;
   const since = settings.lastBackupAt ? now - settings.lastBackupAt : null;
   if ((since === null && txs.length >= 20) || (since !== null && since > 30 * DAY_MS)) {
     return (
-      <Card onOpen={() => go('/einstellungen')} action="Backup machen">
+      <Card onOpen={() => go('/einstellungen')} action="Backup machen" onDismiss={() => updateSettings({ backupHintAt: Date.now() })}>
         <strong className="block">Backup</strong>Deine Daten liegen nur auf diesem Handy.
       </Card>
     );
