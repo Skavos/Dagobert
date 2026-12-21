@@ -6,17 +6,25 @@ import { addDays, dayKey, monthOf, weekStart } from './time';
 export type CatMap = Map<string, Category>;
 export const catMap = (cs: Category[]): CatMap => new Map(cs.map((c) => [c.id, c]));
 
-/** Group of a booking; spending without a category counts as everyday spending. */
+/**
+ * Group of a booking; spending without a category counts as everyday spending. What is booked
+ * regularly is a fixed cost, whatever its category: a car lease under „Transport“ is nothing you
+ * decide on during the week.
+ */
 export function groupOf(tx: Tx, cats: CatMap): CategoryGroup {
   const g = tx.categoryId ? cats.get(tx.categoryId)?.group : undefined;
+  if (tx.recurringId && tx.type === 'expense' && g !== 'income') return 'fixed';
   return g ?? (tx.type === 'income' ? 'income' : 'daily');
 }
 
 export const isRefund = (tx: Tx, cats: CatMap): boolean => tx.type === 'income' && groupOf(tx, cats) !== 'income';
 
-/** What a booking adds to spending: expenses count, refunds lower it, everything else is 0. */
+/**
+ * What a booking adds to spending: expenses count, refunds lower it, everything else is 0. An
+ * expense on an income category (shares bought under „Aktien & Zinsen“) lowers that income instead.
+ */
 export function spendOf(tx: Tx, cats: CatMap): Cents {
-  if (tx.type === 'expense') return tx.cents;
+  if (tx.type === 'expense') return groupOf(tx, cats) === 'income' ? 0 : tx.cents;
   return isRefund(tx, cats) ? -tx.cents : 0;
 }
 
@@ -149,7 +157,7 @@ export interface MonthSummary {
 export function monthSummary(data: Pick<Data, 'txs' | 'categories' | 'accounts'>, month: string): MonthSummary {
   const cats = catMap(data.categories);
   const invest = new Set(data.accounts.filter((a) => a.kind === 'invest').map((a) => a.id));
-  const rows = new Map<string | undefined, MonthSummary['byCategory'][number]>();
+  const rows = new Map<string, MonthSummary['byCategory'][number]>();
   const s: MonthSummary = { income: 0, fixed: 0, open: 0, untracked: 0, byCategory: [] };
   for (const t of data.txs) {
     if (monthOf(t.day) !== month) continue;
@@ -159,18 +167,20 @@ export function monthSummary(data: Pick<Data, 'txs' | 'categories' | 'accounts'>
     }
     if (t.type === 'transfer') continue;
     const group = groupOf(t, cats);
-    if (t.type === 'income' && group === 'income') {
-      s.income += t.cents;
+    if (group === 'income') {
+      s.income += t.type === 'income' ? t.cents : -t.cents;
       continue;
     }
     const c = spendOf(t, cats);
     if (group === 'fixed') s.fixed += c;
     else s.open += c;
     const key = t.categoryId && cats.has(t.categoryId) ? t.categoryId : undefined;
-    const row = rows.get(key) ?? { categoryId: key, group, cents: 0, count: 0 };
+    // A category can hold both, the monthly ticket and a single trip.
+    const rowKey = `${key ?? ''}|${group === 'fixed'}`;
+    const row = rows.get(rowKey) ?? { categoryId: key, group, cents: 0, count: 0 };
     row.cents += c;
     if (t.type === 'expense') row.count++;
-    rows.set(key, row);
+    rows.set(rowKey, row);
   }
   s.byCategory = [...rows.values()].sort((a, b) => b.cents - a.cents);
   return s;

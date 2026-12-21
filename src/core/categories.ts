@@ -29,17 +29,19 @@ export const DEFAULT_CATEGORIES: Category[] = [
 const HINTS: [RegExp, CategoryGroup, string][] = [
   [/gehalt|lohn|einkommen|salary|income|bafög|kindergeld|zinsen|dividende/i, 'income', 'work'],
   [/miete|wohn|rent|nebenkosten|strom|energie/i, 'fixed', 'home'],
+  // Money lent or paid back is no purchase to look back on.
+  [/darlehen|loan|kredit|schuld/i, 'fixed', 'coins'],
   [/rechnung|gebühr|bills|fees|versicher|insur|vertrag|internet|handy/i, 'fixed', 'shield'],
   [/abo|subscr|stream/i, 'fixed', 'repeat'],
   [/lebensmittel|einkauf|supermarkt|grocer/i, 'daily', 'basket'],
-  [/transport|mobil|auto|car|bahn|tank|fahr/i, 'daily', 'train'],
+  [/transport|mobil|auto|car|bahn|tank|sprit|benzin|fuel|fahr/i, 'daily', 'train'],
   [/gesund|health|arzt|apotheke/i, 'daily', 'health'],
   [/drogerie|pflege|beauty|hygiene/i, 'daily', 'drop'],
   [/essen|food|drink|restaurant|café|cafe|kaffee|getränk/i, 'extra', 'food'],
   [/shopping|kleid|cloth|technik|elektronik/i, 'extra', 'bag'],
   [/geschenk|gift|spende/i, 'extra', 'gift'],
   [/reise|urlaub|travel|holiday/i, 'extra', 'plane'],
-  [/freizeit|hobby|spaß|entertain|sport|kino|party/i, 'extra', 'ticket'],
+  [/freizeit|hobby|spaß|entertain|unterhaltung|sport|kino|party/i, 'extra', 'ticket'],
 ];
 
 /** Best guess for an imported category; can be corrected in the settings. */

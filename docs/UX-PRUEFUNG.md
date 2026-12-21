@@ -30,6 +30,15 @@ Geprüft in der gebauten App mit Chromium im Handyformat, mit erfundenen Daten. 
 | Reiter „Warten“ passte nicht zum Inhalt | „Wünsche“ |
 | Gewählte Felder sahen aus wie die Hauptaktion | Farbe des Scheins statt Tinte |
 
+### Nachtrag 0.2.1: erster Import mit einer echten Ivy-Datei
+
+| Fund | Lösung |
+|---|---|
+| Ivy schreibt UTF-16; je nach Browser kam „kein Ivy-Wallet-Export“ | Die App erkennt die Kodierung selbst |
+| Geplante Zahlungen wurden verworfen | werden zu regelmäßigen Buchungen, frühere gleiche Zahlungen zählen als Fixkosten |
+| Kontostand-Korrekturen mit Kategorie und Aktienkäufe zählten als Ausgaben | zählen nicht mehr zur Woche |
+| Verliehenes Geld galt als „Extra“ | zählt nicht zum Wochenbudget |
+
 ## Bringt die App etwas?
 
 Das kann keine Prüfung vorab beweisen. Die App misst es deshalb selbst: Unter *Rückblick → Letzte Wochen* steht nach acht vollen Wochen (mit Ivy-Daten nach vier), was eine Woche am Anfang und zuletzt gekostet hat. Das ist ein Vorher-Nachher-Vergleich, kein Beweis: Auch Jahreszeit oder Zufall spielen mit.

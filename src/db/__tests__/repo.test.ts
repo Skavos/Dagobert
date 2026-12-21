@@ -45,10 +45,10 @@ describe('repo', () => {
   });
   it('importing the same Ivy file twice changes nothing', async () => {
     const csv = 'Date,Title,Category,Account,Amount,Currency,Type,Transfer Amount,Transfer Currency,To Account,Receive Amount,Receive Currency,Description,Due Date,ID\n2026-12-01T08:00:00,x,Hobby,Giro,5.00,EUR,EXPENSE,,,,,,,,a1\n';
-    const run = async () => R.applyIvy(readIvy(csv, await R.loadAll()));
-    expect(await run()).toBe(1);
+    const run = async () => R.applyIvy(readIvy(csv, await R.loadAll(), '2026-12-10'));
+    expect(await run()).toEqual({ txs: 1, recurring: 0 });
     await db.txs.update('ivy:a1', { worth: 'yes' });
-    expect(await run()).toBe(0);
+    expect(await run()).toEqual({ txs: 0, recurring: 0 });
     const d = await R.loadAll();
     expect(d.txs).toMatchObject([{ accountId: 'giro', worth: 'yes' }]);
     expect(d.accounts).toHaveLength(1);

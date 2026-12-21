@@ -1,4 +1,5 @@
 import { readBackup, writeBackup, writeCsv } from '../core/backup';
+import { decodeText } from '../core/csv';
 import { readIvy } from '../core/ivy';
 import { dayKey } from '../core/time';
 import { applyIvy, loadAll, replaceAll, updateSettings } from '../db/repo';
@@ -45,9 +46,9 @@ export async function restoreFile(f: File): Promise<string> {
 
 export async function importIvyFile(f: File): Promise<string> {
   const { accounts, categories } = await loadAll();
-  const im = readIvy(await f.text(), { accounts, categories });
-  if (!im.txs.length) throw new Error('In der Datei stehen keine Buchungen.');
+  const im = readIvy(decodeText(new Uint8Array(await f.arrayBuffer())), { accounts, categories }, dayKey(new Date()));
+  if (!im.txs.length && !im.recurring.length) throw new Error('In der Datei stehen keine Buchungen.');
   const n = await applyIvy(im);
   const left = [im.planned && `${im.planned} geplante`, im.skipped && `${im.skipped} nicht lesbare`].filter(Boolean).join(' und ');
-  return `${n} Buchungen übernommen${left ? `, ${left} ausgelassen` : ''}`;
+  return `${n.txs} Buchungen${n.recurring ? ` und ${n.recurring} regelmäßige` : ''} übernommen${left ? `, ${left} ausgelassen` : ''}`;
 }

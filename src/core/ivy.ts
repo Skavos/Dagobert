@@ -1,16 +1,19 @@
-import type { Account, AccountKind, Category, Tx } from './types';
+import type { Account, AccountKind, Category, DayKey, Every, Recurring, Tx } from './types';
 import { guessCategory } from './categories';
 import { parseCsv } from './csv';
+import { daysBetween } from './time';
 
 /** Column names of Ivy Wallet's own CSV export. */
-const COLUMNS = ['Date', 'Title', 'Category', 'Account', 'Amount', 'Currency', 'Type', 'Transfer Amount', 'To Account', 'Receive Amount', 'Description', 'ID'] as const;
+const COLUMNS = ['Date', 'Title', 'Category', 'Account', 'Amount', 'Currency', 'Type', 'Transfer Amount', 'To Account', 'Receive Amount', 'Description', 'Due Date', 'ID'] as const;
 type Column = (typeof COLUMNS)[number];
 
 export interface IvyImport {
   accounts: Account[];
   categories: Category[];
   txs: Tx[];
-  /** Planned payments that have not happened yet. */
+  /** Regular payments, recognised from the ones Ivy has planned ahead. */
+  recurring: Recurring[];
+  /** Planned payments that stand alone or are overdue; not taken over. */
   planned: number;
   /** Rows in another currency or with unreadable values. */
   skipped: number;
@@ -29,6 +32,16 @@ function kindOf(name: string): AccountKind {
   return 'giro';
 }
 
+/** Ivy lists every future occurrence; the average distance tells how often it comes. */
+function rhythm(days: DayKey[]): Every | null {
+  if (days.length < 2) return null;
+  const gap = daysBetween(days[0]!, days.at(-1)!) / (days.length - 1);
+  if (gap === 7) return 'week';
+  if (gap >= 28 && gap <= 32) return 'month';
+  if (gap >= 88 && gap <= 93) return 'quarter';
+  return gap >= 364 && gap <= 367 ? 'year' : null;
+}
+
 const slug = (s: string) => s.trim().toLowerCase();
 
 /**
@@ -36,11 +49,11 @@ const slug = (s: string) => s.trim().toLowerCase();
  * Ivy stores opening balances as bookings, so accounts start at 0. Throws a readable message if
  * the file is something else.
  */
-export function readIvy(text: string, existing: { accounts: Account[]; categories: Category[] }): IvyImport {
+export function readIvy(text: string, existing: { accounts: Account[]; categories: Category[] }, today: DayKey): IvyImport {
   const [head, ...rows] = parseCsv(text);
   const at = new Map((head ?? []).map((h, i) => [h.trim(), i]));
   if (!COLUMNS.every((c) => at.has(c))) {
-    throw new Error('Das ist kein Ivy-Wallet-Export. In Ivy: Einstellungen → „Als CSV exportieren“.');
+    throw new Error('Diese Datei ist kein Ivy-Wallet-Export. In Ivy: Einstellungen → „Als CSV exportieren“.');
   }
   const get = (r: string[], c: Column) => (r[at.get(c)!] ?? '').trim();
 
@@ -77,12 +90,16 @@ export function readIvy(text: string, existing: { accounts: Account[]; categorie
     return c;
   };
 
-  const out: IvyImport = { accounts: newAcc, categories: newCat, txs: [], planned: 0, skipped: 0 };
+  const out: IvyImport = { accounts: newAcc, categories: newCat, txs: [], recurring: [], planned: 0, skipped: 0 };
+  const plans = new Map<string, { row: string[]; days: DayKey[] }>();
   for (const r of rows) {
     const date = get(r, 'Date');
     const type = get(r, 'Type');
     if (!date) {
-      out.planned++;
+      const key = [slug(get(r, 'Title')), type, get(r, 'Category'), get(r, 'Account'), get(r, 'Amount'), get(r, 'To Account'), get(r, 'Transfer Amount')].join('|');
+      const plan = plans.get(key) ?? { row: r, days: [] };
+      plan.days.push(get(r, 'Due Date').slice(0, 10));
+      plans.set(key, plan);
       continue;
     }
     const cents = amount(get(r, type === 'TRANSFER' ? 'Transfer Amount' : 'Amount'));
@@ -97,7 +114,7 @@ export function readIvy(text: string, existing: { accounts: Account[]; categorie
     const note = [get(r, 'Title'), get(r, 'Description')].filter(Boolean).join(' – ');
     const cat = get(r, 'Category');
     // Ivy books balance corrections (and opening balances) as income or expense with this title.
-    if (get(r, 'Title') === 'Adjust balance' && !cat && type !== 'TRANSFER') {
+    if (get(r, 'Title') === 'Adjust balance' && type !== 'TRANSFER') {
       out.txs.push({
         id: `ivy:${get(r, 'ID')}`, type: 'adjust', cents: type === 'INCOME' ? cents! : -cents!, day: date.slice(0, 10),
         createdAt: new Date(date).getTime() || 0, accountId: account(get(r, 'Account')).id,
@@ -115,6 +132,37 @@ export function readIvy(text: string, existing: { accounts: Account[]; categorie
       ...(cat && type !== 'TRANSFER' ? { categoryId: category(cat).id } : {}),
       ...(note ? { note } : {}),
     });
+  }
+
+  for (const [key, { row, days }] of plans) {
+    const type = get(row, 'Type');
+    const cents = amount(get(row, type === 'TRANSFER' ? 'Transfer Amount' : 'Amount'));
+    const ahead = days.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= today).sort();
+    const every = rhythm(ahead);
+    const readable = cents && get(row, 'Account') && ['EXPENSE', 'INCOME', 'TRANSFER'].includes(type) && (type !== 'TRANSFER' || get(row, 'To Account'));
+    if (!every || !readable || (get(row, 'Currency') || 'EUR') !== 'EUR') {
+      out.planned += days.length;
+      continue;
+    }
+    out.planned += days.length - ahead.length;
+    const cat = get(row, 'Category');
+    const title = get(row, 'Title');
+    const r: Recurring = {
+      id: `ivy-rec:${key}`,
+      name: title || cat || 'Regelmäßige Buchung',
+      type: type.toLowerCase() as Recurring['type'],
+      cents,
+      accountId: account(get(row, 'Account')).id,
+      ...(type === 'TRANSFER' ? { toAccountId: account(get(row, 'To Account')).id } : {}),
+      ...(cat && type !== 'TRANSFER' ? { categoryId: category(cat).id } : {}),
+      every,
+      // The latest day of the month is the real one: 30 January, 28 February, 28 March.
+      anchor: ahead.reduce((a, d) => (d.slice(8) > a.slice(8) ? d : a)),
+      next: ahead[0]!,
+    };
+    out.recurring.push(r);
+    // Earlier payments of the same kind belong to it, so that they count as fixed costs too.
+    if (title) for (const t of out.txs) if (t.type === r.type && t.categoryId === r.categoryId && slug(t.note ?? '') === slug(title)) t.recurringId = r.id;
   }
   return out;
 }

@@ -107,16 +107,19 @@ export async function setUp(accounts: Account[], settings: Settings): Promise<vo
 }
 
 /** Adds what is new; bookings that were imported before stay as they are (ratings included). */
-export async function applyIvy(im: IvyImport): Promise<number> {
+export async function applyIvy(im: IvyImport): Promise<{ txs: number; recurring: number }> {
   return db.transaction('rw', TABLES, async () => {
     const known = new Set(await db.txs.toCollection().primaryKeys());
     const fresh = im.txs.filter((t) => !known.has(t.id));
     await db.accounts.bulkPut(im.accounts);
     await db.categories.bulkPut(im.categories);
     await db.txs.bulkPut(fresh);
+    const names = new Set((await db.recurring.toArray()).flatMap((r) => [r.id, r.name.trim().toLowerCase()]));
+    const regular = im.recurring.filter((r) => !names.has(r.id) && !names.has(r.name.trim().toLowerCase()));
+    await db.recurring.bulkPut(regular);
     const startedAt = (await db.settings.get('main'))?.startedAt ?? Date.now();
     await updateSettings({ onboarded: true, startedAt });
-    return fresh.length;
+    return { txs: fresh.length, recurring: regular.length };
   });
 }
 

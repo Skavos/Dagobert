@@ -1,3 +1,18 @@
+/** Text of an exported file. Ivy Wallet writes UTF-16, spreadsheets mostly UTF-8, some old ones Windows-1252. */
+export function decodeText(bytes: Uint8Array): string {
+  const [a, b] = bytes;
+  if (a === 0xfe && b === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+  if (a === 0xff && b === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  // Without a mark: every second byte of plain letters is zero in UTF-16.
+  if (a === 0 && b) return new TextDecoder('utf-16be').decode(bytes);
+  if (a && b === 0) return new TextDecoder('utf-16le').decode(bytes);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
 /** RFC-4180 reader: quoted fields, doubled quotes, line breaks inside quotes. */
 export function parseCsv(text: string, sep = ','): string[][] {
   const rows: string[][] = [];
