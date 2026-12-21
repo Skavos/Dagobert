@@ -17,7 +17,7 @@ Persönliche Geld-App (Android-PWA, GitHub Pages) für **einen** Nutzer. UI deut
 ## UX-Regeln
 - Eine gefüllte Hauptaktion pro Seite; gleichwertige Alternativen umrandet; Auswege als Text.
 - Löschen ohne Rückfrage, aber mit „Rückgängig“.
-- Text ≥ 7:1 (Akzent/Kupfer ≥ 5,5:1), Umrisse ≥ 3:1 (Test). Tippziele ≥ 44 px. Muss bei 360 × 640 und 200 % Schrift bedienbar bleiben.
+- Text ≥ 7:1, Umrisse ≥ 3:1 (Test). Tippziele ≥ 44 px. Muss bei 360 × 640 und 200 % Schrift bedienbar bleiben.
 - Erklärtexte nur, solange etwas leer ist. Einstellungen dort anbieten, wo sie nützen (z. B. Stundenlohn beim Wunsch).
 - Wörter: Wunsch, Wochenbudget, Nicht eingetragen, Zurücklegen, Nicht gekauft. Nicht mehr: Rahmen, gelassen, abgleichen, erfasst.
 - Zurücklegen nur nach Verzicht oder Wochenrest anbieten, nie beim Kaufen (Aufrunden kann Ausgaben erhöhen).
