@@ -1,4 +1,4 @@
-# Groschen
+# Dagobert
 
 Eine persönliche Geld-App fürs Handy (PWA), gebaut um eine Idee: **Reibung vor dem Kaufen, keine Reibung beim Eintragen.**
 

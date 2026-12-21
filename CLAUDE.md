@@ -1,4 +1,4 @@
-# CLAUDE.md – Groschen
+# CLAUDE.md – Dagobert
 
 Persönliche Geld-App (Android-PWA, GitHub Pages) für **einen** Nutzer. UI deutsch, Code und Kommentare englisch, Commits deutsch.
 

@@ -3,7 +3,7 @@ import type { Data } from './types';
 import { catMap, isRefund } from './stats';
 import { csvCell } from './csv';
 
-export const BACKUP_FORMAT = 'groschen-backup';
+export const BACKUP_FORMAT = 'dagobert-backup';
 
 const id = z.string().min(1);
 const cents = z.number().int();
