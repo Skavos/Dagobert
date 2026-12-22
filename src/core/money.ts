@@ -3,9 +3,12 @@ import type { Cents } from './types';
 const exact = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const whole = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
-export const euro = (c: Cents): string => exact.format(c / 100);
+/** A real minus sign, as wide as the plus, everywhere in the app. */
+const minus = (s: string): string => s.replace('-', '−');
+
+export const euro = (c: Cents): string => minus(exact.format(c / 100));
 /** For overviews, where cents are noise. */
-export const euroRound = (c: Cents): string => whole.format(Math.round(c / 100));
+export const euroRound = (c: Cents): string => minus(whole.format(Math.round(c / 100)));
 
 export const MAX_CENTS = 99_999_999;
 

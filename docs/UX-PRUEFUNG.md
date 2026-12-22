@@ -39,9 +39,29 @@ Geprüft in der gebauten App mit Chromium im Handyformat, mit erfundenen Daten. 
 | Kontostand-Korrekturen mit Kategorie und Aktienkäufe zählten als Ausgaben | zählen nicht mehr zur Woche |
 | Verliehenes Geld galt als „Extra“ | zählt nicht zum Wochenbudget |
 
+### Version 0.3: „zu unübersichtlich“
+
+Ausgangspunkt war eine Rückmeldung aus dem Alltag. Alle Funktionen sind geblieben, sie sind nur anders verteilt. Geprüft mit 13 Abläufen von Anfang bis Ende, axe-core auf 14 Seiten in Hell und Dunkel, 360 × 640 und 200 % Schrift.
+
+| Fund | Lösung |
+|---|---|
+| Der Start war fast zwei Bildschirme lang und wiederholte „Alle Buchungen“ | die letzten fünf Buchungen, der Tag steht in der Zeile; passt auf einen Bildschirm |
+| Hinweis und Wunsch-Knopf standen als zwei große Knöpfe übereinander | der Hinweis ist eine antippbare Zeile |
+| Derselbe Weg hieß „Ich überlege, etwas zu kaufen“ und „Neuer Wunsch“ | überall „Neuer Wunsch“ |
+| Der Rückblick mischte drei Fragen; die Monatspfeile galten nur für die obere Hälfte | Umschalter Monat, Wochen, Gelohnt? |
+| Der gewählte Monat ging beim Öffnen einer Kategorie verloren | Monat und Ansicht stehen in der Adresse |
+| Bewerten ging nur über den Hinweis von Sonntagabend bis Mittwoch | jederzeit unter Rückblick, Gelohnt? |
+| „Noch nichts ausgegeben“ trotz Ausgaben, wenn eine Erstattung sie ausglich | „Erstattungen gleichen deine Ausgaben aus.“ |
+| „Noch nichts eingetragen“ nach einer Woche ohne Buchung | die letzten Buchungen, egal wie alt |
+| „Girokonto“ stand in fast jeder Zeile | nur noch, wenn es ein anderes Konto ist |
+| Gehalt und Sparen standen zwischen den Fixkosten | Ausgaben, Sparen, Einnahmen getrennt |
+| Sparziel in Einstellungen und Konten, unter Konten aber nicht änderbar | ein Platz: Konten, dort antippbar |
+| Import, Export und Löschen so auffällig wie das Wochenbudget | zugeklappt |
+| Ein Pfeil an fast jeder Kategorie | erst nach „Sortieren“ |
+
 ## Bringt die App etwas?
 
-Das kann keine Prüfung vorab beweisen. Die App misst es deshalb selbst: Unter *Rückblick → Letzte Wochen* steht nach acht vollen Wochen (mit Ivy-Daten nach vier), was eine Woche am Anfang und zuletzt gekostet hat. Das ist ein Vorher-Nachher-Vergleich, kein Beweis: Auch Jahreszeit oder Zufall spielen mit.
+Das kann keine Prüfung vorab beweisen. Die App misst es deshalb selbst: Unter *Rückblick → Wochen* steht nach acht vollen Wochen (mit Ivy-Daten nach vier), was eine Woche am Anfang und zuletzt gekostet hat. Das ist ein Vorher-Nachher-Vergleich, kein Beweis: Auch Jahreszeit oder Zufall spielen mit.
 
 ## Was nur du testen kannst
 

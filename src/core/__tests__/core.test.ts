@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Account, Category, Data, Recurring, Tx, Wish } from '../types';
 import { centsToInput, euro, parseCents, pressKey, type Key } from '../money';
-import { addDays, addMonthsClamped, dayLabel, daysBetween, weekStart } from '../time';
+import { addDays, addMonthsClamped, dayLabel, daysBetween, nearDay, weekStart } from '../time';
 import * as S from '../stats';
 import * as P from '../pause';
 import { dueBookings, following, monthlyReserve, subscriptionToCheck, yearlyCosts } from '../recurring';
@@ -22,6 +22,7 @@ describe('money', () => {
   it('round-trips every cent amount', () => {
     for (let c = -250; c < 250; c++) expect(parseCents(centsToInput(c) || '0')).toBe(c);
     expect(euro(123456)).toBe(`1.234,56${NB}€`);
+    expect(euro(-481)).toBe(`−4,81${NB}€`);
   });
   it('keypad never produces an unreadable amount', () => {
     const type = (s: string) => [...s].reduce((v, k) => pressKey(v, (k === '<' ? 'back' : k) as Key), '');
@@ -34,6 +35,12 @@ describe('money', () => {
 });
 
 describe('time', () => {
+  it('names near days short', () => {
+    const at = (d: string) => nearDay(d, '2026-12-22');
+    expect(['2026-12-22', '2026-12-21', '2026-12-19', '2026-12-16'].map(at)).toEqual(['Heute', 'Gestern', 'Samstag', 'Mittwoch']);
+    expect(at('2026-12-15')).toMatch(/^15\. Dez/);
+    expect(at('2026-12-23')).toMatch(/^23\. Dez/);
+  });
   it('weeks start on Monday, also over DST and year end', () => {
     expect(weekStart('2026-12-21')).toBe('2026-12-21');
     expect(weekStart('2026-12-27')).toBe('2026-12-21');
@@ -262,6 +269,18 @@ describe('putting aside and own yardsticks', () => {
     expect(S.change(later, cats, '2026-10-25', start)).toBeNull();
     expect(S.change([...weeks('2026-07-06', 8, 20000), ...later], cats, '2026-10-26', start)).toEqual({ from: 'import', before: 20000, after: 12000 });
     expect(S.change(later, cats, '2026-10-26', undefined)).toBeNull();
+  });
+  it('does not claim „nothing spent“ when a refund made up for it', () => {
+    const back = tx({ type: 'income', cents: 2000 });
+    expect(S.weekHasRefund([tx({}), back], cats, '2026-12-21')).toBe(true);
+    expect(S.weekHasRefund([tx({}), tx({ type: 'income', categoryId: 'gehalt' })], cats, '2026-12-21')).toBe(false);
+    expect(S.weekHasRefund([back], cats, '2026-12-14')).toBe(false);
+    expect(S.frameWords(0, 10000, true)).not.toBe(S.frameWords(0, 10000));
+    expect(S.frameWords(5000, 10000, true)).toBe(S.frameWords(5000, 10000));
+  });
+  it('adds up what was rated and what was worth it', () => {
+    expect(S.worthTotal([tx({ cents: 500, worth: 'yes' }), tx({ cents: 300, worth: 'mixed' }), tx({ cents: 200, worth: 'no' }), tx({ cents: 900 })])).toEqual({ cents: 1000, worthCents: 500 });
+    expect(S.worthTotal([])).toEqual({ cents: 0, worthCents: 0 });
   });
   it('past the budget there are steps, no failure and no remainder', () => {
     const all = [0, 1, 40, 55, 80, 100, 110, 200].map((x) => S.frameWords(x * 100, 10000));

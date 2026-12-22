@@ -107,7 +107,7 @@ export function reasonInsight(wishes: Wish[]): { reason: WishReason; dropped: nu
   return rows.filter((r) => r.total >= 3 && r.dropped * 2 >= r.total).sort((a, b) => b.dropped / b.total - a.dropped / a.total || b.total - a.total)[0] ?? null;
 }
 
-export const wishLine = (w: Wish): string => `${w.name} · ${euro(w.cents)}`;
+export const wishLine = (w: Wish): string => `${w.name}, ${euro(w.cents)}`;
 
 /** Text shared from a shop („Name https://…“) → name, link and – if it is in there – the price. */
 export function parseShared(p: { title?: string | null; text?: string | null; url?: string | null }): {

@@ -40,6 +40,9 @@ export function weekSpend(txs: Tx[], cats: CatMap, monday: DayKey): Cents {
   return Math.max(0, sum);
 }
 
+/** Money came back in this week: then 0 € does not mean that nothing was spent. */
+export const weekHasRefund = (txs: Tx[], cats: CatMap, monday: DayKey): boolean => txs.some((t) => t.day >= monday && t.day < addDays(monday, 7) && openSpendOf(t, cats) < 0);
+
 export interface WeekPoint {
   monday: DayKey;
   cents: Cents;
@@ -130,9 +133,9 @@ export function sustainableWeek(recurring: Recurring[], accounts: Account[]): Ce
  * How full the week is, in words. On purpose no „noch 63 € übrig“: an exact remainder reads as
  * permission to spend it (Pocheptsova Ghosh & Huang, docs/PSYCHOLOGIE.md).
  */
-export function frameWords(spent: Cents, limit: Cents): string {
+export function frameWords(spent: Cents, limit: Cents, refunded = false): string {
   const r = limit > 0 ? spent / limit : 1;
-  if (spent <= 0) return 'Noch nichts ausgegeben.';
+  if (spent <= 0) return refunded ? 'Erstattungen gleichen deine Ausgaben aus.' : 'Noch nichts ausgegeben.';
   if (r < 0.18) return 'Ein kleiner Teil deines Wochenbudgets.';
   if (r < 0.29) return 'Etwa ein Viertel deines Wochenbudgets.';
   if (r < 0.42) return 'Etwa ein Drittel deines Wochenbudgets.';
@@ -258,6 +261,17 @@ export function worthRows(txs: Tx[]): WorthRow[] {
     m.set(t.categoryId, r);
   }
   return [...m.values()].filter((r) => r.count >= 3).sort((a, b) => a.worthCents / a.cents - b.worthCents / b.cents);
+}
+
+/** Everything that was ever rated, and how much of it was worth it. */
+export function worthTotal(txs: Tx[]): { cents: Cents; worthCents: Cents } {
+  const s = { cents: 0, worthCents: 0 };
+  for (const t of txs) {
+    if (!t.worth) continue;
+    s.cents += t.cents;
+    if (t.worth === 'yes') s.worthCents += t.cents;
+  }
+  return s;
 }
 
 /** The week to look back on: Sunday evening the current one, Monday–Wednesday the last one. */

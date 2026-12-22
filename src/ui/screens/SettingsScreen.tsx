@@ -11,12 +11,12 @@ import { useData } from '../data';
 import { importIvyFile, restoreFile, saveBackup, saveCsv } from '../files';
 import { go, useRoute } from '../router';
 import { getTheme, setTheme, type ThemeChoice } from '../theme';
-import { Button, Chip, CHOSEN, Field, IconButton, inputClass, MoneyInput, RowLink, Section, Segmented, Sheet, SubPage, TextInput } from '../components/ui';
+import { Button, Chip, CHOSEN, Field, IconButton, inputClass, MoneyInput, More, RowLink, Section, Segmented, Sheet, SubPage, TextInput, TextLink } from '../components/ui';
 import { AmountSheet, WageSheet } from '../components/AmountSheet';
 import { CATEGORY_ICONS, CategoryIcon, ICON_LABEL } from '../components/icons';
 import { toast } from '../components/toast';
 
-type Edit = 'limit' | 'hourly' | 'goal' | 'erase' | 'restore' | null;
+type Edit = 'limit' | 'hourly' | 'erase' | 'restore' | null;
 
 export function SettingsScreen() {
   const { settings, today, typical, sustainable } = useData();
@@ -42,25 +42,26 @@ export function SettingsScreen() {
 
   return (
     <SubPage title="Einstellungen">
-      <RowLink value={settings.weeklyLimitCents ? euroRound(settings.weeklyLimitCents) : 'Offen'} onClick={() => setEdit('limit')}>Wochenbudget</RowLink>
-      <RowLink value={settings.hourlyCents ? euro(settings.hourlyCents) : 'Offen'} onClick={() => setEdit('hourly')}>Stundenlohn (netto)</RowLink>
-      <RowLink value={settings.goal ? settings.goal.name : 'Offen'} onClick={() => setEdit('goal')}>Sparziel</RowLink>
-      <RowLink onClick={() => go('/kategorien')}>Kategorien</RowLink>
+      <Section first title="Geld">
+        <RowLink value={settings.weeklyLimitCents ? euroRound(settings.weeklyLimitCents) : 'Offen'} onClick={() => setEdit('limit')}>Wochenbudget</RowLink>
+        <RowLink value={settings.hourlyCents ? euro(settings.hourlyCents) : 'Offen'} onClick={() => setEdit('hourly')}>Stundenlohn (netto)</RowLink>
+        <RowLink onClick={() => go('/kategorien')}>Kategorien</RowLink>
+      </Section>
 
       <Section title="Darstellung">
         <Segmented label="Darstellung" value={theme} onChange={(t) => { pickTheme(t); setTheme(t); }} options={[{ value: 'system', label: 'Automatisch' }, { value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }]} />
       </Section>
 
-      <Section title="Deine Daten">
-        <p className="text-muted">Liegen nur auf diesem Gerät. {settings.lastBackupAt ? `Letztes Backup: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : 'Es gibt noch kein Backup.'}{safe === false && ' Installiere die App auf dem Startbildschirm, dann löscht der Browser sie nicht von selbst.'}</p>
+      <Section title="Backup">
+        <p className="text-muted">Deine Daten liegen nur auf diesem Gerät. {settings.lastBackupAt ? `Letztes Backup: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : 'Es gibt noch kein Backup.'}{safe === false && ' Installiere die App auf dem Startbildschirm, dann löscht der Browser sie nicht von selbst.'}</p>
         <Button className="mt-4" onClick={async () => { if (await saveBackup()) toast('Backup gesichert'); }}>Backup sichern</Button>
-        <div className="mt-4">
-          <RowLink onClick={() => setEdit('restore')}>Backup wiederherstellen</RowLink>
-          <RowLink onClick={() => ivy.current?.click()}>Aus Ivy Wallet übernehmen</RowLink>
-          <RowLink onClick={() => void saveCsv()}>Als Tabelle exportieren (CSV)</RowLink>
-          <RowLink onClick={() => setEdit('erase')}>Alles löschen</RowLink>
-        </div>
       </Section>
+      <More title="Importieren, exportieren, löschen">
+        <RowLink onClick={() => setEdit('restore')}>Backup wiederherstellen</RowLink>
+        <RowLink onClick={() => ivy.current?.click()}>Aus Ivy Wallet übernehmen</RowLink>
+        <RowLink onClick={() => void saveCsv()}>Als Tabelle exportieren (CSV)</RowLink>
+        <RowLink onClick={() => setEdit('erase')}>Alles löschen</RowLink>
+      </More>
       <p className="mt-8 text-sm text-muted">{APP_NAME} {__APP_VERSION__}</p>
 
       <input ref={ivy} type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden onChange={read(importIvyFile)} />
@@ -71,7 +72,6 @@ export function SettingsScreen() {
           hint={`Für Alltag und Extras, ohne Fixkosten.${typical !== null ? ` Bisher gibst du in einer typischen Woche etwa ${euroRound(typical)} aus.` : ''}${sustainable !== null ? ` Dein Einkommen reicht für etwa ${euroRound(sustainable)}, wenn alle Fixkosten eingetragen sind.` : ''}`} />
       )}
       {edit === 'hourly' && <WageSheet onClose={() => setEdit(null)} />}
-      {edit === 'goal' && <GoalSheet settings={settings} onClose={() => setEdit(null)} />}
       {edit === 'restore' && (
         <Sheet title="Backup wiederherstellen" onClose={() => setEdit(null)}>
           <p className="mb-5">Das Backup ersetzt alles, was jetzt in der App ist.</p>
@@ -121,22 +121,23 @@ const GROUP_HINT: Record<CategoryGroup, string> = {
 export function CategoriesScreen() {
   const { categories } = useData();
   const [edit, setEdit] = useState<Partial<Category> | null>(null);
+  const [sorting, setSorting] = useState(false);
   /** Moves one place up within the group by swapping the two order numbers. */
   const up = async (c: Category, above: Category) => {
     await db.categories.bulkPut([{ ...c, order: above.order }, { ...above, order: c.order }]);
   };
   return (
-    <SubPage title="Kategorien" fallback="/einstellungen">
-      {(Object.keys(GROUP_LABEL) as CategoryGroup[]).map((g) => {
+    <SubPage title="Kategorien" fallback="/einstellungen" action={<TextLink className="px-3 text-[min(1rem,4.4vw)]" onClick={() => setSorting(!sorting)}>{sorting ? 'Fertig' : 'Sortieren'}</TextLink>}>
+      {(Object.keys(GROUP_LABEL) as CategoryGroup[]).map((g, n) => {
         const list = categories.filter((c) => c.group === g && !c.archived);
         return (
-          <Section key={g} title={GROUP_LABEL[g]} action={<IconButton label={`Neue Kategorie in ${GROUP_LABEL[g]}`} className="-mr-3" onClick={() => setEdit({ group: g })}><Plus size={22} aria-hidden /></IconButton>}>
-            {GROUP_HINT[g] && <p className="-mt-2 mb-1 text-sm text-muted">{GROUP_HINT[g]}</p>}
+          <Section key={g} first={n === 0} title={GROUP_LABEL[g]} action={!sorting && <IconButton label={`Neue Kategorie in ${GROUP_LABEL[g]}`} className="-mr-3" onClick={() => setEdit({ group: g })}><Plus size={22} aria-hidden /></IconButton>}>
+            {GROUP_HINT[g] && <p className="mb-1 text-sm text-muted">{GROUP_HINT[g]}</p>}
             <ul className="divide-y divide-line">
               {list.map((c, i) => (
                 <li key={c.id} className="flex items-center">
-                  <button type="button" onClick={() => setEdit(c)} className="flex min-h-13 flex-1 items-center gap-3 text-left active:bg-sunk"><span className="text-muted"><CategoryIcon icon={c.icon} /></span>{c.name}</button>
-                  {i > 0 && <IconButton label={`${c.name} nach oben`} className="-mr-3 text-muted" onClick={() => up(c, list[i - 1]!)}><ArrowUp size={20} aria-hidden /></IconButton>}
+                  <button type="button" disabled={sorting} onClick={() => setEdit(c)} className="flex min-h-13 flex-1 items-center gap-3 text-left active:bg-sunk"><span className="text-muted"><CategoryIcon icon={c.icon} /></span>{c.name}</button>
+                  {sorting && i > 0 && <IconButton label={`${c.name} nach oben`} className="-mr-3 text-muted" onClick={() => up(c, list[i - 1]!)}><ArrowUp size={20} aria-hidden /></IconButton>}
                 </li>
               ))}
             </ul>

@@ -16,6 +16,7 @@ Persönliche Geld-App (Android-PWA, GitHub Pages) für **einen** Nutzer. UI deut
 
 ## UX-Regeln
 - Eine gefüllte Hauptaktion pro Seite; gleichwertige Alternativen umrandet; Auswege als Text.
+- **Übersicht:** Eine Seite beantwortet eine Frage; mehrere Fragen bekommen einen Umschalter (Rückblick: Monat, Wochen, Gelohnt?). Der Start passt mit Hinweis auf einen Bildschirm (412 × 892). Jede Funktion hat genau einen Platz; Seltenes liegt zugeklappt (`More`). Listenzeilen nennen nur, was nicht selbstverständlich ist.
 - Löschen ohne Rückfrage, aber mit „Rückgängig“.
 - Text ≥ 7:1, Umrisse ≥ 3:1 (Test). Tippziele ≥ 44 px. Muss bei 360 × 640 und 200 % Schrift bedienbar bleiben.
 - Erklärtexte nur, solange etwas leer ist. Einstellungen dort anbieten, wo sie nützen (z. B. Stundenlohn beim Wunsch).

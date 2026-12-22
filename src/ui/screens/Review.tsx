@@ -1,66 +1,76 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { euro, euroRound } from '../../core/money';
-import { change, monthSummary, weekSeries, worthRows, yardstick, type WeekPoint } from '../../core/stats';
+import { change, monthSummary, toRate, weekSeries, worthRows, worthTotal, yardstick, type WeekPoint } from '../../core/stats';
 import { addDays, addMonth, monthLabel, monthOf, shortDay } from '../../core/time';
 import { APP_NAME } from '../../config';
 import { useData } from '../data';
-import { go } from '../router';
+import { go, useRoute } from '../router';
 import { Band } from '../components/Note';
-import { Figure, IconButton, RowLink, Section, TabPage } from '../components/ui';
+import { Button, Figure, IconButton, RowLink, Section, Segmented, TabPage } from '../components/ui';
 import { CategoryIcon } from '../components/icons';
 
+type View = 'monat' | 'wochen' | 'gelohnt';
+const VIEWS: { value: View; label: string }[] = [{ value: 'monat', label: 'Monat' }, { value: 'wochen', label: 'Wochen' }, { value: 'gelohnt', label: 'Gelohnt?' }];
+
+/**
+ * Three questions, one at a time: what for, how much per week, was it worth it. View and month are in
+ * the address, so coming back from a category leads to where you were.
+ */
 export function Review() {
+  const { today } = useData();
+  const { query } = useRoute();
+  const view = VIEWS.find((v) => v.value === query.get('ansicht'))?.value ?? 'monat';
+  const asked = query.get('monat');
+  const month = asked && /^\d{4}-\d{2}$/.test(asked) && asked <= monthOf(today) ? asked : monthOf(today);
+  const show = (v: View, m = month) => go(`/rueckblick?ansicht=${v}&monat=${m}`, { replace: true });
+  const tabs = <Segmented label="Ansicht" value={view} onChange={(v) => show(v)} options={VIEWS} />;
+
+  if (view === 'wochen') return <Weeks tabs={tabs} />;
+  if (view === 'gelohnt') return <Worthwhile tabs={tabs} />;
+  return <Month tabs={tabs} month={month} onMonth={(m) => show('monat', m)} />;
+}
+
+function Month({ tabs, month, onMonth }: { tabs: ReactNode; month: string; onMonth: (m: string) => void }) {
   const data = useData();
-  const { txs, cats, today, settings, typical, sustainable } = data;
-  const [month, setMonth] = useState(monthOf(today));
+  const { txs, cats, today } = data;
   const s = monthSummary(data, month);
   const first = txs.length ? monthOf(txs[txs.length - 1]!.day) : month;
   const rows = s.byCategory.filter((r) => r.group !== 'fixed' && r.cents > 0);
   const max = Math.max(1, ...rows.map((r) => r.cents));
-  const weeks = weekSeries(txs, cats, today, 8);
-  const worth = worthRows(txs);
-  const diff = change(txs, cats, today, settings.startedAt);
-  const ref = yardstick(typical, sustainable);
-  const line: Line | null = settings.weeklyLimitCents ? { cents: settings.weeklyLimitCents, label: 'dein Wochenbudget' } : ref && { cents: ref.cents, label: ref.kind === 'typical' ? 'eine typische Woche' : 'so weit reicht dein Einkommen' };
 
   return (
     <TabPage
       title="Rückblick"
       tone="look"
-      action={
-        <>
-          <IconButton label="Vorheriger Monat" disabled={month <= first} className="disabled:opacity-35" onClick={() => setMonth(addMonth(month, -1))}><ChevronLeft size={24} aria-hidden /></IconButton>
-          <IconButton label="Nächster Monat" disabled={month >= monthOf(today)} className="disabled:opacity-35" onClick={() => setMonth(addMonth(month, 1))}><ChevronRight size={24} aria-hidden /></IconButton>
-        </>
-      }
       hero={
         <>
-          <h2 className="mb-2 font-bold" aria-live="polite">{monthLabel(month, today)}</h2>
+          {tabs}
+          <div className="my-1 flex items-center justify-between">
+            <h2 className="font-bold" aria-live="polite">{monthLabel(month, today)}</h2>
+            <div className="-mr-3 flex">
+              <IconButton label="Vorheriger Monat" disabled={month <= first} className="disabled:opacity-35" onClick={() => onMonth(addMonth(month, -1))}><ChevronLeft size={24} aria-hidden /></IconButton>
+              <IconButton label="Nächster Monat" disabled={month >= monthOf(today)} className="disabled:opacity-35" onClick={() => onMonth(addMonth(month, 1))}><ChevronRight size={24} aria-hidden /></IconButton>
+            </div>
+          </div>
           <Figure>{euroRound(s.open)}</Figure>
           <p className="mb-3 mt-3">für Alltag und Extras</p>
           <div className="-mx-5"><Band /></div>
         </>
       }
     >
-      <dl className="mt-4 divide-y divide-line">
-        <Line label="Fixkosten" cents={s.fixed} />
-        <Line label="Einnahmen" cents={s.income} />
-        {s.untracked !== 0 && <Line label="Nicht eingetragen" cents={s.untracked} />}
-      </dl>
-
       {rows.length > 0 && (
-        <Section title="Wofür">
+        <Section first title="Wofür">
           <ul>
             {rows.map((r) => {
               const c = cats.get(r.categoryId ?? '');
               return (
                 <li key={r.categoryId ?? 'ohne'}>
-                  <button type="button" onClick={() => go(`/buchungen?kategorie=${encodeURIComponent(r.categoryId ?? 'ohne')}&monat=${month}`)} className="flex min-h-14 w-full items-center gap-3 py-1.5 text-left active:bg-sunk">
+                  <button type="button" onClick={() => go(`/buchungen?kategorie=${encodeURIComponent(r.categoryId ?? 'ohne')}&monat=${month}`)} className="flex min-h-12 w-full items-center gap-3 py-1 text-left active:bg-sunk">
                     <span className="text-muted"><CategoryIcon icon={c?.icon} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex justify-between gap-3"><span className="truncate">{c?.name ?? 'Ohne Kategorie'}</span><span className="tnum font-semibold">{euro(r.cents)}</span></span>
-                      <span aria-hidden className="mt-1 block h-2 bg-ink" style={{ width: `${Math.max(1, (r.cents / max) * 100)}%` }} />
+                      <span aria-hidden className="mt-1 block h-1 bg-ink" style={{ width: `${Math.max(1, (r.cents / max) * 100)}%` }} />
                     </span>
                   </button>
                 </li>
@@ -70,15 +80,75 @@ export function Review() {
         </Section>
       )}
 
-      {weeks.length > 1 && <Section title="Letzte Wochen">
-        <WeekChart weeks={weeks} line={line} />
-        {diff && <p className="mt-4">{diff.from === 'import' ? `Vor ${APP_NAME}` : 'In deinen ersten vier Wochen'} etwa {euroRound(diff.before)} pro Woche, zuletzt etwa {euroRound(diff.after)}.</p>}
-      </Section>}
+      <Section title="Außerdem">
+        <dl className="divide-y divide-line">
+          <Line label="Fixkosten" cents={s.fixed} />
+          <Line label="Einnahmen" cents={s.income} />
+          {s.untracked !== 0 && <Line label="Nicht eingetragen" cents={s.untracked} />}
+        </dl>
+        <div className="border-t border-line"><RowLink onClick={() => go(`/buchungen?monat=${month}`)}>Alle Buchungen im {monthLabel(month, today)}</RowLink></div>
+      </Section>
+    </TabPage>
+  );
+}
 
-      {worth.length > 0 && (
-        <Section title="Hat es sich gelohnt?">
+/** Tapping a column puts its week into the big number. */
+function Weeks({ tabs }: { tabs: ReactNode }) {
+  const { txs, cats, today, settings, typical, sustainable } = useData();
+  const weeks = weekSeries(txs, cats, today, 8);
+  const [picked, pick] = useState<string | null>(null);
+  const w = weeks.find((x) => x.monday === picked) ?? weeks[weeks.length - 1];
+  const diff = change(txs, cats, today, settings.startedAt);
+  const ref = yardstick(typical, sustainable);
+  const line: Line | null = settings.weeklyLimitCents ? { cents: settings.weeklyLimitCents, label: 'dein Wochenbudget' } : ref && { cents: ref.cents, label: ref.kind === 'typical' ? 'eine typische Woche' : 'so weit reicht dein Einkommen' };
+
+  return (
+    <TabPage
+      title="Rückblick"
+      tone="look"
+      hero={
+        <>
+          {tabs}
+          <div aria-live="polite">
+            <h2 className="mb-3 mt-4 font-bold">{!w || w === weeks[weeks.length - 1] ? 'Diese Woche' : `${shortDay(w.monday)} bis ${shortDay(addDays(w.monday, 6))}`}</h2>
+            <Figure>{euro(w?.cents ?? 0)}</Figure>
+          </div>
+          <p className="mb-3 mt-3">für Alltag und Extras</p>
+          <div className="-mx-5"><Band /></div>
+        </>
+      }
+    >
+      {weeks.length > 1 && w ? <div className="mt-6"><WeekChart weeks={weeks} selected={w} onPick={pick} line={line} /></div> : <p className="mt-6 text-muted">Ab der zweiten Woche siehst du hier deine Wochen im Vergleich.</p>}
+      {diff && <p className="mt-6 border-t border-line pt-4">{diff.from === 'import' ? `Vor ${APP_NAME}` : 'In deinen ersten vier Wochen'} etwa {euroRound(diff.before)} pro Woche, zuletzt etwa {euroRound(diff.after)}.</p>}
+    </TabPage>
+  );
+}
+
+function Worthwhile({ tabs }: { tabs: ReactNode }) {
+  const { txs, cats, today } = useData();
+  const rows = worthRows(txs);
+  const total = worthTotal(txs);
+  const waiting = toRate(txs, cats, today).length > 0;
+
+  return (
+    <TabPage
+      title="Rückblick"
+      tone="look"
+      hero={
+        <>
+          {tabs}
+          <h2 className="mb-3 mt-4 font-bold">Hat es sich gelohnt?</h2>
+          {total.cents > 0 && <Figure>{euroRound(total.worthCents)}</Figure>}
+          <p className="mb-3 mt-3">{total.cents > 0 ? `haben sich gelohnt, von ${euroRound(total.cents)}, die du bewertet hast` : 'Du hast noch nichts bewertet. Der Wochenrückblick fragt dich danach.'}</p>
+          <div className="-mx-5"><Band value={total.cents > 0 ? total.worthCents / total.cents : undefined} /></div>
+        </>
+      }
+    >
+      {waiting && <Button variant="outline" className="mt-6" onClick={() => go('/woche')}>Letzte Käufe bewerten</Button>}
+      {rows.length > 0 && (
+        <Section title="Nach Kategorie">
           <ul className="divide-y divide-line">
-            {worth.map((w) => (
+            {rows.map((w) => (
               <li key={w.categoryId} className="flex min-h-13 items-center gap-3 py-2">
                 <span className="text-muted"><CategoryIcon icon={cats.get(w.categoryId)?.icon} /></span>
                 <span className="min-w-0 flex-1 truncate">{cats.get(w.categoryId)?.name}</span>
@@ -88,8 +158,6 @@ export function Review() {
           </ul>
         </Section>
       )}
-
-      <div className="mt-8 border-t border-line"><RowLink onClick={() => go('/buchungen')}>Alle Buchungen</RowLink></div>
     </TabPage>
   );
 }
@@ -103,28 +171,24 @@ function Line({ label, cents }: { label: string; cents: number }) {
   return <div className="flex min-h-11 items-center justify-between"><dt className="text-muted">{label}</dt><dd className="tnum font-semibold">{euro(cents)}</dd></div>;
 }
 
-/** One series, so no legend; tapping a column names its week and value in the line above. */
-function WeekChart({ weeks, line }: { weeks: WeekPoint[]; line: Line | null }) {
-  const { today } = useData();
-  const [i, setI] = useState(weeks.length - 1);
-  const w = weeks[Math.min(i, weeks.length - 1)]!;
+/** One series, so no legend; the big number above names the chosen week. */
+function WeekChart({ weeks, selected, onPick, line }: { weeks: WeekPoint[]; selected: WeekPoint; onPick: (monday: string) => void; line: Line | null }) {
   const ref = line?.cents ?? null;
   const max = Math.max(1, ref ?? 0, ...weeks.map((x) => x.cents)) * 1.08;
-  const H = 128;
+  const H = 176;
   return (
     <>
-      <p aria-live="polite" className="mb-3 flex items-baseline justify-between"><span className="text-muted">{shortDay(w.monday)} bis {w.monday === weeks[weeks.length - 1]!.monday ? 'heute' : shortDay(addDays(w.monday, 6))}</span><span className="tnum text-xl font-bold">{euro(w.cents)}</span></p>
       <div className="relative -mx-1" style={{ height: H }}>
         <div className="absolute inset-0 flex items-end border-b border-line-strong">
-          {weeks.map((x, k) => (
-            <button key={x.monday} type="button" aria-pressed={k === i} aria-label={`Woche ab ${shortDay(x.monday)}: ${euro(x.cents)}`} onClick={() => setI(k)} onMouseEnter={() => setI(k)} className="flex h-full flex-1 items-end justify-center">
-              <span className="w-full max-w-7" style={{ height: Math.max(x.cents > 0 ? 3 : 0, (x.cents / max) * H), background: `var(${x === w ? '--ink' : '--bar-soft'})` }} />
+          {weeks.map((x) => (
+            <button key={x.monday} type="button" aria-pressed={x === selected} aria-label={`Woche ab ${shortDay(x.monday)}: ${euro(x.cents)}`} onClick={() => onPick(x.monday)} className="flex h-full flex-1 items-end justify-center">
+              <span className="w-full max-w-7" style={{ height: Math.max(x.cents > 0 ? 3 : 0, (x.cents / max) * H), background: `var(${x === selected ? '--ink' : '--bar-soft'})` }} />
             </button>
           ))}
         </div>
         {ref !== null && <div aria-hidden className="pointer-events-none absolute inset-x-0 border-t-[1.5px] border-dashed border-muted" style={{ bottom: (ref / max) * H }} />}
       </div>
-      <p className="mt-1.5 flex justify-between text-xs text-muted"><span>{shortDay(weeks[0]!.monday)}</span><span>{weeks[weeks.length - 1]!.monday <= today ? 'Diese Woche' : ''}</span></p>
+      <p className="mt-1.5 flex justify-between text-xs text-muted"><span>{shortDay(weeks[0]!.monday)}</span><span>Diese Woche</span></p>
       {line && <p className="mt-2 text-sm text-muted">Gestrichelt: {line.label}, {euroRound(line.cents)}</p>}
     </>
   );

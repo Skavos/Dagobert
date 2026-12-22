@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { ArrowLeft, ChevronRight, Plus, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Plus, X } from 'lucide-react';
 import { back } from '../router';
 import { Note, type Tone } from './Note';
 
@@ -117,12 +117,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 /** Screens without the bottom navigation. With a `hero` the note carries it, otherwise only the title bar. */
-export function SubPage({ title, fallback = '/', tone, hero, children }: { title: string; fallback?: string; tone?: Tone; hero?: ReactNode; children: ReactNode }) {
+export function SubPage({ title, fallback = '/', tone, hero, action, children }: { title: string; fallback?: string; tone?: Tone; hero?: ReactNode; action?: ReactNode; children: ReactNode }) {
   // Outside the note, so that it stays when the page scrolls.
   const bar = (
     <header className={cx('sticky top-0 z-10 -mx-5 flex min-h-16 items-center gap-1 px-2 pt-[env(safe-area-inset-top)]', tone ? 'bg-note' : 'bg-bg')}>
       <IconButton label="Zurück" onClick={() => back(fallback)}><ArrowLeft size={24} aria-hidden /></IconButton>
       <h1 className="flex-1 text-xl font-bold leading-tight">{title}</h1>
+      {action}
     </header>
   );
   return (
@@ -155,9 +156,9 @@ export function Figure({ children }: { children: ReactNode }) {
   return <p className="break-words font-num text-[min(3.75rem,15.5vw)] leading-none text-note-ink">{children}</p>;
 }
 
-export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function Section({ title, action, first, children }: { title: string; action?: ReactNode; first?: boolean; children: ReactNode }) {
   return (
-    <section className="mt-10">
+    <section className={first ? 'mt-4' : 'mt-10'}>
       <div className="mb-1 flex min-h-8 items-center justify-between gap-3">
         <h2 className="text-xl font-bold">{title}</h2>
         {action}
@@ -172,11 +173,30 @@ export function AddButton({ children, onClick }: { children: ReactNode; onClick:
   return <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 border-t border-line text-left font-bold active:bg-sunk"><Plus size={24} aria-hidden />{children}</button>;
 }
 
+/** Rarely needed things stay out of sight until they are asked for. */
+export function More({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group mt-10 border-t border-line">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 font-bold active:bg-sunk [&::-webkit-details-marker]:hidden">
+        <span className="flex-1">{title}</span>
+        <ChevronDown size={20} className="shrink-0 text-muted group-open:rotate-180" aria-hidden />
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+export function TextLink({ children, onClick, className }: { children: ReactNode; onClick: () => void; className?: string }) {
+  return <button type="button" onClick={onClick} className={cx('min-h-12 font-bold underline decoration-[1.5px] underline-offset-4 active:bg-sunk', className)}>{children}</button>;
+}
+
 export function RowLink({ children, value, onClick }: { children: ReactNode; value?: ReactNode; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 border-b border-line py-2 text-left last:border-0 active:bg-sunk">
-      <span className="min-w-0 flex-1 hyphens-auto break-words">{children}</span>
-      {value !== undefined && <span className="tnum text-muted">{value}</span>}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+        <span className="min-w-0 flex-1 basis-[8rem] hyphens-auto break-words">{children}</span>
+        {value !== undefined && <span className="tnum ml-auto text-muted">{value}</span>}
+      </span>
       <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
     </button>
   );

@@ -48,6 +48,7 @@ const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('de-DE', 
 const fDay = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
 const fDayYear = fmt({ day: 'numeric', month: 'long', year: 'numeric' });
 const fShort = fmt({ day: 'numeric', month: 'short' });
+const fWeekday = fmt({ weekday: 'long' });
 const fMonth = fmt({ month: 'long' });
 const fMonthYear = fmt({ month: 'long', year: 'numeric' });
 
@@ -55,6 +56,13 @@ export function dayLabel(day: DayKey, today: DayKey): string {
   if (day === today) return 'Heute';
   if (day === addDays(today, -1)) return 'Gestern';
   return day.slice(0, 4) === today.slice(0, 4) ? fDay.format(toDate(day)) : fDayYear.format(toDate(day));
+}
+
+/** Short enough for the second line of a row: „Heute“, „Samstag“, „3. Dez.“ */
+export function nearDay(day: DayKey, today: DayKey): string {
+  const ago = daysBetween(day, today);
+  if (ago === 0 || ago === 1) return dayLabel(day, today);
+  return ago > 1 && ago < 7 ? fWeekday.format(toDate(day)) : fShort.format(toDate(day));
 }
 
 export const shortDay = (day: DayKey): string => fShort.format(toDate(day));

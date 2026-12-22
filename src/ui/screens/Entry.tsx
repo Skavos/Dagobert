@@ -113,7 +113,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
       <main className="mx-auto flex min-h-dvh max-w-lg flex-col px-5 pb-6">
         <Header onRemove={remove} />
         <p className="mt-8 font-num text-5xl">{euro(old.cents)}</p>
-        <p className="mt-3 text-muted">{account?.kind === 'invest' ? 'Wertänderung' : 'Kontostand abgeglichen'} · {account?.name} · {dayLabel(old.day, today)}</p>
+        <p className="mt-3 text-muted">{account?.kind === 'invest' ? 'Wertänderung' : 'Nicht eingetragen'}, {account?.name}, {dayLabel(old.day, today)}</p>
         <div className="flex-1" />
         <Button variant="outline" onClick={() => back()}>Zurück</Button>
       </main>

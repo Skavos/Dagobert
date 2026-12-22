@@ -9,7 +9,7 @@ import { addWish, dropWish, extendWish, newId } from '../../db/repo';
 import { db } from '../../db/db';
 import { useData } from '../data';
 import { go } from '../router';
-import { Button, Chip, Field, Figure, MoneyInput, Section, SubPage, TabPage, TextInput } from '../components/ui';
+import { Button, Chip, Field, Figure, MoneyInput, Section, SubPage, TabPage, TextInput, TextLink } from '../components/ui';
 import { WageSheet } from '../components/AmountSheet';
 import { Band, Rosette } from '../components/Note';
 import { toast } from '../components/toast';
@@ -33,6 +33,7 @@ export function Wishes() {
   const past = wishes.filter((w) => w.status !== 'waiting').sort((a, b) => (b.decidedAt ?? 0) - (a.decidedAt ?? 0));
   const s = wishStats(wishes);
   const insight = reasonInsight(wishes);
+  const [all, setAll] = useState(false);
 
   return (
     <TabPage
@@ -76,7 +77,7 @@ export function Wishes() {
           </p>
           {insight && <p className="mt-2">Von {insight.total} Wünschen mit „{reasonLabel(insight.reason)}“ hast du {insight.dropped} nicht gekauft.</p>}
           <ul className="mt-2 divide-y divide-line">
-            {past.slice(0, 20).map((w) => (
+            {past.slice(0, all ? undefined : 3).map((w) => (
               <li key={w.id} className="flex min-h-14 items-center gap-3 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{w.name}</span>
@@ -86,6 +87,7 @@ export function Wishes() {
               </li>
             ))}
           </ul>
+          {!all && past.length > 3 && <TextLink onClick={() => setAll(true)}>Alle {past.length} zeigen</TextLink>}
         </Section>
       )}
     </TabPage>

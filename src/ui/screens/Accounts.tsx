@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, X } from 'lucide-react';
 import type { Account, AccountKind } from '../../core/types';
 import { euro, euroRound, parseCents, centsToInput } from '../../core/money';
 import { goalWords } from '../../core/stats';
@@ -55,21 +55,19 @@ export function Accounts() {
       </ul>
       <AddButton onClick={() => setEdit('new')}>Konto hinzufügen</AddButton>
 
-      {goal && saved !== null && (
-        <Section title={goal.name}>
-          <p className="mb-2">{hidden ? '••••' : goalWords(saved, goal.cents)}</p>
-          <Band value={hidden ? undefined : saved / goal.cents} />
-        </Section>
-      )}
-
-      {!goal && <Section title="Sparziel"><RowLink onClick={() => setGoalOpen(true)}>Wofür sparst du?</RowLink></Section>}
+      <Section title="Geplant">
+        {goal ? (
+          <button type="button" onClick={() => setGoalOpen(true)} className="block w-full border-b border-line pb-4 pt-3 text-left active:bg-sunk">
+            <span className="flex items-center gap-3"><span className="min-w-0 flex-1 truncate">Sparziel {goal.name}</span><ChevronRight size={20} className="shrink-0 text-muted" aria-hidden /></span>
+            <span className="mb-2 block text-sm text-muted">{hidden ? '••••' : saved === null ? euroRound(goal.cents) : goalWords(saved, goal.cents)}</span>
+            {saved !== null && <Band value={hidden ? undefined : saved / goal.cents} />}
+          </button>
+        ) : <RowLink value="Offen" onClick={() => setGoalOpen(true)}>Sparziel</RowLink>}
+        <RowLink value={recurring.length ? `${euroRound(yearlyCosts(recurring))} im Jahr` : 'Offen'} onClick={() => go('/fixkosten')}>Fixkosten und Abos</RowLink>
+      </Section>
       {goalOpen && <GoalSheet settings={settings} onClose={() => setGoalOpen(false)} />}
 
       <SavingHint />
-
-      <Section title="Regelmäßig">
-        <RowLink value={recurring.length ? `${euroRound(yearlyCosts(recurring))} im Jahr` : ''} onClick={() => go('/fixkosten')}>Fixkosten und Abos</RowLink>
-      </Section>
 
       {check && (
         <Sheet title={check.name} onClose={() => setCheck(null)}>

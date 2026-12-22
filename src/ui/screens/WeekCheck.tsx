@@ -51,7 +51,7 @@ export function WeekCheck() {
             icon={c?.icon}
             name={many ? `${item.txs.length}-mal ${commonNote(item.txs) ?? c?.name}` : (tx.note ?? c?.name)}
             amount={euro(item.cents)}
-            detail={many ? 'Kleine Beträge, zusammengezählt' : [tx.note ? c?.name : null, dayLabel(tx.day, today)].filter(Boolean).join(' · ')}
+            detail={many ? 'Kleine Beträge, zusammengezählt' : [tx.note ? c?.name : null, dayLabel(tx.day, today)].filter(Boolean).join(', ')}
           />
         }
       >
