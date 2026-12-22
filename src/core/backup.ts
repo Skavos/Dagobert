@@ -21,14 +21,14 @@ const schema = z.object({
     txs: z.array(z.object({
       id, type: z.enum(['expense', 'income', 'transfer', 'adjust']), cents, day, createdAt: time, accountId: id,
       toAccountId: id.optional(), categoryId: id.optional(), note: z.string().optional(),
-      worth: z.enum(['yes', 'mixed', 'no']).optional(), recurringId: id.optional(), wishId: id.optional(),
+      worth: z.enum(['yes', 'mixed', 'no']).optional(), recurringId: id.optional(), wishId: id.optional(), forWeek: day.optional(), toSaved: z.boolean().optional(),
     })),
     recurring: z.array(z.object({
       id, name: z.string(), type: z.enum(['expense', 'income', 'transfer']), cents, accountId: id, toAccountId: id.optional(),
       categoryId: id.optional(), every: z.enum(['week', 'month', 'quarter', 'year']), anchor: day, next: day, paused: z.boolean().optional(), checkedAt: time.optional(),
     })),
     wishes: z.array(z.object({
-      id, name: z.string(), cents, link: z.string().optional(), createdAt: time, decideAt: time,
+      id, name: z.string(), cents, link: z.string().optional(), createdAt: time, waitFrom: time.optional(), decideAt: time,
       status: z.enum(['waiting', 'bought', 'dropped']), decidedAt: time.optional(), reason: z.enum(['need', 'joy', 'deal', 'mood']).optional(),
     })),
     settings: z.object({

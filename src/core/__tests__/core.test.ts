@@ -134,7 +134,7 @@ describe('pause', () => {
     expect(P.workTime(1000, 2000)).toBe('Etwa 30 Minuten');
     expect(P.workTime(2000, 2000)).toBe('Etwa 1 Stunde');
     expect(P.workTime(18000, 2000)).toBe('Etwa 9 Stunden');
-    expect(P.priceFacts(18000, { hourlyCents: 2000, goal: { name: 'Japan', cents: 200000 } }, 1)).toEqual(['Etwa 9 Stunden Arbeit', '9 % vom Sparziel Japan']);
+    expect(P.priceFacts(18000, { hourlyCents: 2000, goal: { name: 'Japan', cents: 150000 } }, 1)).toEqual(['Etwa 9 Stunden Arbeit', '12 % vom Sparziel Japan']);
     // A share too small to be felt is left out; the week says more.
     expect(P.priceFacts(3000, { hourlyCents: 2000, weeklyLimitCents: 15000, goal: { name: 'Japan', cents: 200000 } }, null)).toEqual(['Etwa 1,5 Stunden Arbeit', '20 % vom Wochenbudget']);
     expect(P.priceFacts(30000, {}, 15000)).toEqual(['So viel wie 2 typische Wochen']);
@@ -241,6 +241,33 @@ describe('putting aside and own yardsticks', () => {
     const missing = tx({ type: 'adjust', accountId: 'g', cents: -1000, day: '2026-12-21' });
     expect(S.leftover(d([spent, aside, missing]), cats, week, '2026-12-21')).toBe(3000);
     expect(S.leftover(d([spent, tx({ accountId: 'g', cents: 5800, day: week })]), cats, week, '2026-12-21')).toBeNull();
+  });
+  it('takes money put aside or missing off one week only', () => {
+    const d = (txs: Tx[]) => ({ txs, accounts, settings: { weeklyLimitCents: 10000, startedAt: 0 } });
+    const rest = (txs: Tx[], week: string, today: string) => S.leftover(d(txs), cats, week, today);
+    const spent = ['2026-12-01', '2026-12-08'].map((day) => tx({ accountId: 'g', cents: 6000, day }));
+    const [one, two] = ['2026-11-30', '2026-12-07'];
+    // Week one's rest, put aside in the look back on Monday, does not make week two smaller.
+    const aside = tx({ type: 'transfer', accountId: 'g', toAccountId: 's', cents: 4000, day: '2026-12-07', forWeek: one });
+    expect(rest([...spent, aside], one, '2026-12-07')).toBeNull();
+    expect(rest([...spent, aside], two, '2026-12-14')).toBe(4000);
+    const missing = tx({ type: 'adjust', accountId: 'g', cents: -3000, day: '2026-12-07', forWeek: one });
+    expect(rest([...spent, missing], one, '2026-12-07')).toBe(1000);
+    expect(rest([...spent, missing], two, '2026-12-14')).toBe(4000);
+    // Corrected by hand on the Monday: it is about the days before.
+    const { forWeek: _, ...byHand } = missing;
+    expect(rest([...spent, byHand], one, '2026-12-07')).toBe(1000);
+    expect(rest([...spent, byHand], two, '2026-12-14')).toBe(4000);
+  });
+  it('month: what was put aside, minus what was taken from it again', () => {
+    const mixed: Account = { id: 'm', name: 'Zweitkonto', kind: 'giro', openingCents: 0, order: 9, savedCents: 1000 };
+    const saved = (...txs: Tx[]) => S.monthSummary({ txs, accounts: [...accounts, mixed], categories: DEFAULT_CATEGORIES }, '2026-12').saved;
+    const move = (accountId: string, toAccountId: string, cents: number) => tx({ type: 'transfer', accountId, toAccountId, cents, day: '2026-12-05' });
+    expect(saved(move('g', 's', 5000), { ...move('g', 's', 2000), recurringId: 'r' })).toBe(7000);
+    expect(saved(move('g', 's', 5000), move('s', 'g', 1500))).toBe(3500);
+    expect(saved(move('s', 'g', 1500))).toBe(-1500);
+    expect(saved(move('g', 'm', 800), move('m', 'g', 300))).toBe(800);
+    expect(saved(move('g', 'd', 800), tx({ type: 'expense', accountId: 's' }))).toBe(0);
   });
   it('never shows someone below their means how much more they could spend', () => {
     expect(S.yardstick(15000, 27000)).toEqual({ cents: 15000, kind: 'typical' });

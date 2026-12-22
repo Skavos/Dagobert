@@ -95,7 +95,7 @@ export function WeekCheck() {
       <SubPage title="Wochenrückblick" tone="look">
         <h2 className="text-xl font-bold">Stimmt der Kontostand?</h2>
         <p className="mb-6 mt-1">{main.name}</p>
-        <Reconcile account={main} doneLabel="Weiter" onDone={() => { setChecked(true); setStep('end'); }} />
+        <Reconcile account={main} forWeek={week} doneLabel="Weiter" onDone={() => { setChecked(true); setStep('end'); }} />
         <Button variant="text" className="mt-2" onClick={() => setStep('end')}>Überspringen</Button>
       </SubPage>
     );
@@ -147,7 +147,7 @@ export function WeekCheck() {
         </section>
       )}
       <div className="mt-10 space-y-3">
-        {rest && <Button onClick={() => finish(`/zuruecklegen?betrag=${rest}`)}>Zurücklegen</Button>}
+        {rest && <Button onClick={() => finish(`/zuruecklegen?betrag=${rest}&woche=${week}`)}>Zurücklegen</Button>}
         <Button variant={rest ? 'text' : 'primary'} onClick={() => finish('/')}>Fertig</Button>
       </div>
     </SubPage>

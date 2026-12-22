@@ -53,6 +53,10 @@ export interface Tx {
   worth?: Worth;
   recurringId?: string;
   wishId?: string;
+  /** Monday of the week it belongs to if that is not the week of `day`: last week's rest put aside on a Monday. */
+  forWeek?: DayKey;
+  /** Raised `savedCents` of the target account; changing or deleting the booking takes that back. */
+  toSaved?: boolean;
 }
 
 export type Every = 'week' | 'month' | 'quarter' | 'year';
@@ -86,6 +90,8 @@ export interface Wish {
   cents: Cents;
   link?: string;
   createdAt: number;
+  /** Start of the current wait, if it was made longer; `createdAt` stays the day it was entered. */
+  waitFrom?: number;
   /** From this moment on the app asks „Willst du es noch?“. */
   decideAt: number;
   status: WishStatus;

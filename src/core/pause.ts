@@ -22,8 +22,9 @@ export const isReady = (w: Wish, now: number): boolean => w.status === 'waiting'
 
 /** How much of the waiting time is over, 0 to 1. */
 export function ripeness(w: Wish, now: number): number {
-  const span = w.decideAt - w.createdAt;
-  return span <= 0 ? 1 : Math.min(1, Math.max(0, (now - w.createdAt) / span));
+  const from = w.waitFrom ?? w.createdAt;
+  const span = w.decideAt - from;
+  return span <= 0 ? 1 : Math.min(1, Math.max(0, (now - from) / span));
 }
 
 export function waitLabel(w: Wish, now: number): string {
@@ -58,9 +59,9 @@ export function priceFacts(cents: Cents, s: Settings, typical: Cents | null): st
   if (s.hourlyCents) out.push(`${workTime(cents, s.hourlyCents)} Arbeit`);
   if (s.goal && s.goal.cents > 0) {
     const p = (cents / s.goal.cents) * 100;
-    // „1 % von Japan“ would make the price look small, the opposite of what this line is for.
+    // „6 % von Japan“ would make the price look small, the opposite of what this line is for.
     if (p >= 100) out.push(`So viel wie dein Sparziel ${s.goal.name}`);
-    else if (p >= 5) out.push(`${num(p, 0)} % vom Sparziel ${s.goal.name}`);
+    else if (p >= 10) out.push(`${num(p, 0)} % vom Sparziel ${s.goal.name}`);
   }
   const week = s.weeklyLimitCents ?? typical;
   if (out.length < 2 && week) {
@@ -94,7 +95,7 @@ export const REASONS: { value: WishReason; label: string }[] = [
   { value: 'need', label: 'Brauche ich' },
   { value: 'joy', label: 'Macht mir Freude' },
   { value: 'deal', label: 'Ist im Angebot' },
-  { value: 'mood', label: 'Einfach Lust drauf' },
+  { value: 'mood', label: 'Ganz spontan' },
 ];
 export const reasonLabel = (r: WishReason): string => REASONS.find((x) => x.value === r)!.label;
 

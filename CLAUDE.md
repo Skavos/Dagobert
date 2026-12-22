@@ -25,6 +25,7 @@ Persönliche Geld-App (Android-PWA, GitHub Pages) für **einen** Nutzer. UI deut
 - **Platz nach SEEV:** Häufiges und Wichtiges oben und auffällig, Seltenes unten oder zugeklappt, an der Stelle, an der man es erwartet. Listenzeilen überall gleich: Symbol, Name, Betrag in einer Größe. Ein Symbol hat eine Bedeutung.
 - Wörter: Sicherung (nicht Backup), Wunsch, Wochenbudget, Nicht eingetragen, Zurücklegen, Nicht gekauft. Nicht mehr: Rahmen, gelassen, abgleichen, erfasst.
 - **Konten:** Alltag, Gespart, Aktien (`purposeOf`), die große Zahl ist nur der Alltag. Nie „frei“ oder „verfügbar“, das lädt zum Ausgeben ein. Kursänderungen sind weder Einnahme noch Ausgabe und stehen nur beim Konto: keine Prozente, keine Erinnerung.
+- **Nichts ändert sich still:** Ein Knopf tut nur, was darauf steht. Ändert sich noch etwas mit, steht es am Knopf, am Feld oder in der Rückmeldung (Umbuchung auf ein teils gespartes Konto: „zählt als gespart“, `toSaved`). Löschen oder Ändern nimmt genau das zurück. Geld aus dem Wochenrückblick gehört zur geprüften Woche (`forWeek`), nicht zu der, in der getippt wurde.
 - Zurücklegen nur nach Verzicht oder Wochenrest anbieten, nie beim Kaufen (Aufrunden kann Ausgaben erhöhen).
 
 ## Gestaltung: „Geldschein“

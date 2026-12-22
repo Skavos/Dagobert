@@ -63,12 +63,12 @@ function Screens() {
     case 'neu': return <Entry key={query.toString()} wishId={query.get('wunsch')} />;
     case 'buchung': return <Entry key={b} txId={b} />;
     case 'wunsch': return b ? <WishDecide key={b} id={b} /> : <WishNew name={query.get('name') ?? ''} link={query.get('link') ?? ''} />;
-    case 'buchungen': return <Bookings categoryId={query.get('kategorie')} month={query.get('monat')} accountId={query.get('konto')} />;
+    case 'buchungen': return <Bookings categoryId={query.get('kategorie')} month={query.get('monat')} accountId={query.get('konto')} fixedOnly={query.has('fixkosten')} />;
     case 'fixkosten': return <RecurringScreen />;
     case 'einstellungen': return <SettingsScreen />;
     case 'kategorien': return <CategoriesScreen />;
     case 'woche': return <WeekCheck />;
-    case 'zuruecklegen': return <SetAside cents={Math.max(0, Math.round(Number(query.get('betrag')) || 0))} fallback={query.get('von') === 'wunsch' ? '/warten' : '/'} />;
+    case 'zuruecklegen': return <SetAside cents={Math.max(0, Math.round(Number(query.get('betrag')) || 0))} fallback={query.get('von') === 'wunsch' ? '/warten' : '/'} forWeek={/^\d{4}-\d{2}-\d{2}$/.test(query.get('woche') ?? '') ? query.get('woche')! : undefined} />;
   }
   const tab = ['warten', 'rueckblick', 'konten'].includes(a) ? a : '';
   return (

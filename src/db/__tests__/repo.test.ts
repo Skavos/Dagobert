@@ -25,12 +25,44 @@ describe('repo', () => {
   });
   it('putting aside raises the saved part, undo takes both back, a backup keeps it', async () => {
     await db.accounts.put({ ...giro, id: 'm', name: 'Zweitkonto', savedCents: 1000 });
-    const undo = await R.setAside(tx({ id: 'a', type: 'transfer', toAccountId: 'm', cents: 250 }));
+    await R.saveTx(tx({ id: 'a', type: 'transfer', toAccountId: 'm', cents: 250 }));
     expect((await db.accounts.get('m'))!.savedCents).toBe(1250);
     expect(readBackup(writeBackup(await R.loadAll(), new Date())).accounts.find((a) => a.id === 'm')!.savedCents).toBe(1250);
-    await undo();
+    const undo = await R.deleteTx('a');
     expect((await db.accounts.get('m'))!.savedCents).toBe(1000);
     expect(await db.txs.count()).toBe(0);
+    await undo();
+    expect((await db.accounts.get('m'))!.savedCents).toBe(1250);
+  });
+  it('the saved part follows every transfer: changed, redirected, booked by itself', async () => {
+    const saved = async () => (await db.accounts.get('m'))!.savedCents;
+    await db.accounts.put({ ...giro, id: 'm', name: 'Zweitkonto', savedCents: 1000 });
+    const t = await R.saveTx(tx({ id: 'a', type: 'transfer', toAccountId: 'm', cents: 250 }));
+    expect(t.toSaved).toBe(true);
+    await R.saveTx({ ...t, cents: 400 });
+    expect(await saved()).toBe(1400);
+    // Saving the same thing again counts nothing twice.
+    await R.saveTx({ ...t, cents: 400 });
+    expect(await saved()).toBe(1400);
+    const { toAccountId: _, ...plain } = t;
+    expect((await R.saveTx({ ...plain, type: 'expense', categoryId: 'x' })).toSaved).toBeUndefined();
+    expect(await saved()).toBe(1000);
+    // What is taken out was everyday money; bookings from before this rule are left alone.
+    await R.saveTx(tx({ type: 'transfer', accountId: 'm', toAccountId: 'giro', cents: 300 }));
+    await db.txs.put(tx({ id: 'old', type: 'transfer', toAccountId: 'm', cents: 700 }));
+    await R.deleteTx('old');
+    expect(await saved()).toBe(1000);
+    await db.recurring.put({ id: 's', name: 'Sparen', type: 'transfer', cents: 50, accountId: 'giro', toAccountId: 'm', every: 'month', anchor: '2026-11-01', next: '2026-11-01' });
+    await R.bookDue(new Date(2026, 11, 21));
+    expect(await saved()).toBe(1100);
+  });
+  it('waiting longer keeps the day the wish was entered, and can be undone', async () => {
+    const w = await R.addWish('Lampe', 500, 1);
+    const old = { ...w, createdAt: 5, decideAt: 9 };
+    const undo = await R.extendWish(old, 3);
+    expect(await db.wishes.get(w.id)).toMatchObject({ createdAt: 5, waitFrom: expect.any(Number) });
+    await undo();
+    expect(await db.wishes.get(w.id)).toEqual(old);
   });
   it('buying closes the wish, deleting the purchase reopens it, undo restores both', async () => {
     const w = await R.addWish('Lampe', 500, 1);

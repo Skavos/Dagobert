@@ -6,11 +6,13 @@ import { isReady, wishLine } from '../../core/pause';
 import { DAY_MS, weekStart } from '../../core/time';
 import { updateSettings } from '../../db/repo';
 import { useData } from '../data';
+import { saveBackup } from '../files';
 import { go } from '../router';
 import { Button, Figure, IconButton, Section, TabPage, TextLink } from '../components/ui';
 import { RecentTxs } from '../components/TxList';
 import { Band, Rosette } from '../components/Note';
 import { PlanLine } from '../components/Plan';
+import { toast } from '../components/toast';
 
 /** Enough to see whether the last purchase is in; everything else is one tap away. */
 const RECENT = 5;
@@ -70,7 +72,7 @@ function Prompt() {
   if (idle !== null && idle >= 5 && now - (settings.welcomeBackAt ?? 0) > 5 * DAY_MS) {
     const seen = () => updateSettings({ welcomeBackAt: Date.now() });
     return (
-      <Card onOpen={() => { void seen(); go('/konten'); }} action="Prüfen" icon={<Sign Icon={WalletCards} />} onDismiss={seen}>
+      <Card onOpen={() => { void seen(); go(`/konten?pruefen=${encodeURIComponent(d.accounts.find((a) => a.id === settings.lastAccountId && !a.archived)?.id ?? d.accounts.find((a) => !a.archived)?.id ?? '')}`); }} action="Prüfen" icon={<Sign Icon={WalletCards} />} onDismiss={seen}>
         <strong className="block leading-snug">Stimmt der Kontostand?</strong>Du musst nichts nachtragen.
       </Card>
     );
@@ -95,7 +97,7 @@ function Prompt() {
   const since = settings.lastBackupAt ? now - settings.lastBackupAt : null;
   if ((since === null && txs.length >= 20) || (since !== null && since > 30 * DAY_MS)) {
     return (
-      <Card onOpen={() => go('/einstellungen')} action="Sicherung speichern" icon={<Sign Icon={DatabaseBackup} />} onDismiss={() => updateSettings({ backupHintAt: Date.now() })}>
+      <Card onOpen={async () => { if (await saveBackup()) toast('Sicherung gespeichert'); }} action="Sicherung speichern" icon={<Sign Icon={DatabaseBackup} />} onDismiss={() => updateSettings({ backupHintAt: Date.now() })}>
         <strong className="block leading-snug">Sicherung</strong>Deine Daten liegen nur auf diesem Handy.
       </Card>
     );

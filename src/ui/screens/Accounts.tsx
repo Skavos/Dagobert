@@ -6,9 +6,9 @@ import { goalProgress, goalWords, purposeOf, type Purpose } from '../../core/sta
 import { db } from '../../db/db';
 import { newId, updateSettings } from '../../db/repo';
 import { useData } from '../data';
-import { go } from '../router';
+import { go, useRoute } from '../router';
 import { Band } from '../components/Note';
-import { AddButton, Button, Chip, Field, Figure, IconButton, MoneyInput, RowLink, Section, Sheet, TabPage, TextInput } from '../components/ui';
+import { AddButton, Button, Chip, Field, Figure, IconButton, MoneyInput, More, RowLink, Section, Sheet, TabPage, TextInput } from '../components/ui';
 import { AccountIcon } from '../components/icons';
 import { Reconcile } from '../components/Reconcile';
 import { toast } from '../components/toast';
@@ -26,7 +26,9 @@ export function Accounts() {
   const { accounts, balance, settings } = useData();
   const [edit, setEdit] = useState<Account | 'new' | null>(null);
   const [goalOpen, setGoalOpen] = useState(false);
-  const [check, setCheck] = useState<Account | null>(null);
+  const ask = useRoute().query.get('pruefen');
+  const [check, setCheck] = useState<Account | null>(() => accounts.find((a) => a.id === ask) ?? null);
+  const away = accounts.filter((a) => a.archived);
   const shown = accounts.filter((a) => !a.archived);
   const hidden = settings.hideBalances;
   const show = (c: number) => (hidden ? '••••' : euro(c));
@@ -67,15 +69,16 @@ export function Accounts() {
                     {g.key === 'daily' && p.daily !== p.all && <span className="block text-sm text-muted">von {show(p.all)} auf dem Konto</span>}
                   </span>
                   <span className="tnum ml-auto text-[1.0625rem] font-bold">{show(p[g.key])}</span>
+                  <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
                 </button>
               </li>
             ))}
           </ul>
         );
         // The sum of the first group is the big number above.
-        return split ? <Section key={g.key} first={n === 0} title={g.title} action={g.key !== 'daily' && g.rows.length > 1 && <span className="tnum text-muted">{show(g.sum)}</span>}>{list}</Section> : <div key={g.key}>{list}</div>;
+        return split ? <Section key={g.key} first={n === 0} title={g.title} action={g.key !== 'daily' && g.rows.length > 1 && <span className="tnum mr-8 text-muted">{show(g.sum)}</span>}>{list}</Section> : <div key={g.key}>{list}</div>;
       })}
-      {split && <p className="mt-6 flex min-h-12 items-center justify-between gap-3 border-t border-line text-muted"><span>Alles zusammen</span><span className="tnum">{show(total)}</span></p>}
+      {split && <p className="mt-6 flex min-h-12 items-center justify-between gap-3 border-t border-line text-muted"><span>Alles zusammen</span><span className="tnum mr-8">{show(total)}</span></p>}
 
       <Section title="Geplant">
         {goal ? (
@@ -88,6 +91,11 @@ export function Accounts() {
         <RowLink onClick={() => go('/fixkosten')}>Regelmäßige Buchungen</RowLink>
       </Section>
       <div className="mt-10"><AddButton onClick={() => setEdit('new')}>Neues Konto</AddButton></div>
+      {away.length > 0 && (
+        <More title="Ausgeblendete Konten">
+          {away.map((a) => <RowLink key={a.id} value="Einblenden" onClick={async () => { await db.accounts.update(a.id, { archived: false }); toast('Konto eingeblendet', () => db.accounts.put(a)); }}>{a.name}</RowLink>)}
+        </More>
+      )}
       {goalOpen && <GoalSheet settings={settings} onClose={() => setGoalOpen(false)} />}
 
       <SavingHint />
@@ -163,7 +171,7 @@ function AccountEditor({ account, onClose }: { account: Account | null; onClose:
         <div role="group" aria-label="Art" className="grid grid-cols-2 gap-2">{(Object.keys(KIND) as AccountKind[]).map((k) => <Chip key={k} on={k === kind} onClick={() => setKind(k)}><AccountIcon kind={k} size={18} />{KIND[k]}</Chip>)}</div>
         {!used && <Field label={kind === 'invest' ? 'Wert heute' : 'Stand heute'}>{(id) => <MoneyInput id={id} signed value={open} onChange={setOpen} />}</Field>}
         {(kind === 'giro' || kind === 'savings') && (
-          <Field label="Davon gespart" hint="Der Rest zählt zum Alltag.">{(id) => <MoneyInput id={id} value={part} onChange={setPart} placeholder={kind === 'giro' ? '0,00' : 'Alles'} />}</Field>
+          <Field label="Davon gespart" hint="Der Rest zählt zum Alltag. Was du hierher umbuchst, kommt dazu.">{(id) => <MoneyInput id={id} value={part} onChange={setPart} placeholder={kind === 'giro' ? '0,00' : 'Alles'} />}</Field>
         )}
         <Button disabled={!name.trim()} onClick={save}>Speichern</Button>
         {account && !last && <Button variant="text" className="!mt-2" onClick={remove}>{used ? 'Ausblenden' : 'Löschen'}</Button>}

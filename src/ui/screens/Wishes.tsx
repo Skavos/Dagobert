@@ -178,9 +178,9 @@ export function WishDecide({ id }: { id: string }) {
   };
   const buy = () => go(`/neu?wunsch=${encodeURIComponent(w.id)}`, { replace: true });
   const extend = async (days: number, label: string) => {
-    await extendWish(w, days);
+    const undo = await extendWish(w, days);
     go('/warten', { replace: true });
-    toast(`Wartet noch ${label}`);
+    toast(`Wartet noch ${label}`, undo);
   };
 
   return (

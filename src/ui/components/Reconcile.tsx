@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import type { Account } from '../../core/types';
+import type { Account, DayKey } from '../../core/types';
 import { euro, parseCents } from '../../core/money';
 import { reconcile } from '../../db/repo';
 import { useData } from '../data';
 import { Button, Field, MoneyInput } from './ui';
 
 /** Enter the real balance; the difference becomes one booking. Repairs forgotten entries without homework. */
-export function Reconcile({ account, onDone, doneLabel }: { account: Account; onDone: (changed: boolean) => void; doneLabel?: string }) {
+export function Reconcile({ account, onDone, doneLabel, forWeek }: { account: Account; forWeek?: DayKey; onDone: (changed: boolean) => void; doneLabel?: string }) {
   const { balance } = useData();
   const [text, setText] = useState('');
   const known = balance.get(account.id) ?? 0;
@@ -18,7 +18,7 @@ export function Reconcile({ account, onDone, doneLabel }: { account: Account; on
       onSubmit={async (e) => {
         e.preventDefault();
         if (diff === null) return;
-        await reconcile(account, diff);
+        await reconcile(account, diff, forWeek);
         onDone(diff !== 0);
       }}
     >

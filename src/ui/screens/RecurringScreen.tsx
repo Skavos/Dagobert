@@ -83,7 +83,7 @@ function Editor({ r, onClose }: { r: Partial<Recurring>; onClose: () => void }) 
     const anchor = r.id && r.anchor && next === r.next && every === r.every ? r.anchor : next;
     await db.recurring.put({
       id: r.id ?? newId(), name: name.trim(), type, cents, accountId, every, anchor, next,
-      ...(type === 'transfer' ? { toAccountId } : { categoryId }), ...(r.paused ? { paused: true } : {}),
+      ...(type === 'transfer' ? { toAccountId } : { categoryId }), ...(r.paused ? { paused: true } : {}), ...(r.checkedAt ? { checkedAt: r.checkedAt } : {}),
     });
     const n = await bookDue();
     onClose();
@@ -95,6 +95,7 @@ function Editor({ r, onClose }: { r: Partial<Recurring>; onClose: () => void }) 
     while (r.paused && n < today) n = following(r as Recurring, n);
     await db.recurring.put({ ...(r as Recurring), next: n, paused: !r.paused });
     onClose();
+    toast(r.paused ? `Läuft wieder, nächste am ${shortDay(n)}` : 'Pausiert, wird nicht mehr eingetragen', () => db.recurring.put(r as Recurring));
   };
   const remove = async () => {
     await db.recurring.delete(r.id!);

@@ -89,12 +89,13 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
       ...(note.trim() ? { note: note.trim() } : {}),
       ...(worth && type === 'expense' ? { worth } : {}),
       ...(old?.recurringId ? { recurringId: old.recurringId } : {}),
+      ...(old?.forWeek && type === 'transfer' ? { forWeek: old.forWeek } : {}),
       ...(old?.wishId ?? wish?.id ? { wishId: (old?.wishId ?? wish?.id)! } : {}),
     };
-    await saveTx(tx);
+    const saved = await saveTx(tx);
     if (wish) go('/', { replace: true });
     else back();
-    toast(old ? 'Gespeichert' : feedback(tx), old ? () => saveTx(old) : () => deleteTx(tx.id));
+    toast(saved.toSaved && !old?.toSaved ? `${old ? 'Gespeichert' : 'Eingetragen'}, zählt als gespart` : old ? 'Gespeichert' : feedback(tx), old ? () => saveTx(old) : () => deleteTx(tx.id));
   };
 
   /** Makes the sum visible at the moment it grows – no judgement, just the number. */

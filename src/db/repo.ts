@@ -1,4 +1,4 @@
-import type { Account, Cents, Data, Settings, Tx, Wish } from '../core/types';
+import type { Account, Cents, Data, DayKey, Settings, Tx, Wish } from '../core/types';
 import type { IvyImport } from '../core/ivy';
 import { DEFAULT_CATEGORIES } from '../core/categories';
 import { dueBookings } from '../core/recurring';
@@ -31,43 +31,53 @@ export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   });
 }
 
-/** Saves a booking; a wish it fulfils is closed in the same step. */
-export async function saveTx(tx: Tx): Promise<void> {
-  await db.transaction('rw', db.txs, db.wishes, db.settings, async () => {
-    await db.txs.put(tx);
-    if (tx.wishId) await db.wishes.update(tx.wishId, { status: 'bought', decidedAt: Date.now() });
-    if (tx.type !== 'adjust') await updateSettings({ lastAccountId: tx.accountId });
-  });
+async function grow(accountId: string | undefined, by: Cents): Promise<void> {
+  const a = await db.accounts.get(accountId ?? '');
+  if (a?.savedCents !== undefined) await db.accounts.update(a.id, { savedCents: Math.max(0, a.savedCents + by) });
 }
 
-/** Moves money to where it is saved. Where only a part is saved, that part grows with it. */
-export async function setAside(tx: Tx): Promise<() => Promise<void>> {
+/**
+ * Where only a part of an account is saved, that part grows with every transfer to it, however it was
+ * entered, and shrinks again when the booking is changed or deleted. Needs `accounts` in the transaction.
+ */
+async function putTx(tx: Tx): Promise<Tx> {
+  await unsave(await db.txs.get(tx.id));
+  const { toSaved: _, ...rest } = tx;
+  const to = tx.type === 'transfer' ? await db.accounts.get(tx.toAccountId ?? '') : undefined;
+  const saved: Tx = to?.savedCents !== undefined ? { ...rest, toSaved: true } : rest;
+  if (saved.toSaved) await grow(tx.toAccountId, tx.cents);
+  await db.txs.put(saved);
+  return saved;
+}
+
+const unsave = async (tx: Tx | undefined): Promise<void> => (tx?.toSaved ? grow(tx.toAccountId, -tx.cents) : undefined);
+
+/** Saves a booking; a wish it fulfils is closed in the same step. Returns it as it was stored. */
+export async function saveTx(tx: Tx): Promise<Tx> {
   return db.transaction('rw', db.txs, db.wishes, db.settings, db.accounts, async () => {
-    await saveTx(tx);
-    const grow = async (by: Cents) => {
-      const to = await db.accounts.get(tx.toAccountId ?? '');
-      if (to?.savedCents !== undefined) await db.accounts.update(to.id, { savedCents: Math.max(0, to.savedCents + by) });
-    };
-    await grow(tx.cents);
-    return () => db.transaction('rw', db.txs, db.accounts, async () => {
-      await db.txs.delete(tx.id);
-      await grow(-tx.cents);
-    });
+    const saved = await putTx(tx);
+    if (tx.wishId) await db.wishes.update(tx.wishId, { status: 'bought', decidedAt: Date.now() });
+    if (tx.type !== 'adjust') await updateSettings({ lastAccountId: tx.accountId });
+    return saved;
   });
 }
 
 /** Deletes a booking and returns what is needed to bring it back. */
 export async function deleteTx(id: string): Promise<() => Promise<void>> {
-  return db.transaction('rw', db.txs, db.wishes, async () => {
+  return db.transaction('rw', db.txs, db.wishes, db.accounts, async () => {
     const tx = await db.txs.get(id);
+    await unsave(tx);
     const wish = tx?.wishId ? await db.wishes.get(tx.wishId) : undefined;
     await db.txs.delete(id);
     // The purchase did not happen after all, so the wish waits for a decision again.
     if (wish) await db.wishes.put(reopened(wish));
-    return async () => {
-      if (tx) await db.txs.put(tx);
+    return () => db.transaction('rw', db.txs, db.wishes, db.accounts, async () => {
+      if (tx) {
+        await db.txs.put(tx);
+        if (tx.toSaved) await grow(tx.toAccountId, tx.cents);
+      }
       if (wish) await db.wishes.put(wish);
-    };
+    });
   });
 }
 
@@ -88,20 +98,21 @@ export async function dropWish(w: Wish): Promise<() => Promise<void>> {
   return async () => void (await db.wishes.put(w));
 }
 
-/** The coin starts over: createdAt moves too, otherwise it would already look nearly done. */
-export async function extendWish(w: Wish, days: number): Promise<void> {
+/** The coin starts over, otherwise it would already look nearly done. */
+export async function extendWish(w: Wish, days: number): Promise<() => Promise<void>> {
   const now = Date.now();
-  await db.wishes.put({ ...w, createdAt: now, decideAt: now + days * DAY_MS });
+  await db.wishes.put({ ...w, waitFrom: now, decideAt: now + days * DAY_MS });
+  return async () => void (await db.wishes.put(w));
 }
 
 /** Books everything recurring that is due. Safe to call at any time and from two tabs. */
 export async function bookDue(now = new Date()): Promise<number> {
-  return db.transaction('rw', db.txs, db.recurring, async () => {
+  return db.transaction('rw', db.txs, db.recurring, db.accounts, async () => {
     let n = 0;
     for (const r of await db.recurring.toArray()) {
       const { txs, next } = dueBookings(r, dayKey(now), now.getTime());
       if (!txs.length) continue;
-      await db.txs.bulkPut(txs);
+      for (const t of txs) await putTx(t);
       await db.recurring.update(r.id, { next });
       n += txs.length;
     }
@@ -109,9 +120,9 @@ export async function bookDue(now = new Date()): Promise<number> {
   });
 }
 
-export async function reconcile(account: Account, diff: Cents): Promise<void> {
+export async function reconcile(account: Account, diff: Cents, forWeek?: DayKey): Promise<void> {
   if (diff === 0) return;
-  await db.txs.put({ id: newId(), type: 'adjust', cents: diff, day: dayKey(new Date()), createdAt: Date.now(), accountId: account.id });
+  await db.txs.put({ id: newId(), type: 'adjust', cents: diff, day: dayKey(new Date()), createdAt: Date.now(), accountId: account.id, ...(forWeek ? { forWeek } : {}) });
 }
 
 export async function setUp(accounts: Account[], settings: Settings): Promise<void> {

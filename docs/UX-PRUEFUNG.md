@@ -75,6 +75,24 @@ Ausgangspunkt war eine Rückmeldung aus dem Alltag. Alle Funktionen sind geblieb
 | Darstellung stand vor der Sicherung, „Konto hinzufügen“ mitten in der Seite | Seltenes nach unten |
 | Wochenbudget, Stundenlohn und Sparziel ließen sich ohne „Rückgängig“ löschen | mit „Rückgängig“ |
 
+### Version 0.5: nichts ändert sich still
+
+Geprüft mit neuen Tests für jede Regel, Abläufen im Browser, 360 × 640, 200 % Schrift und Dunkel.
+
+| Fund | Lösung |
+|---|---|
+| Was man montags für die letzte Woche zurücklegte oder nachtrug, fehlte auch der neuen Woche; der Wochenrest war dann zu klein oder verschwand | gehört nur zur geprüften Woche |
+| Zurückgelegtes kam im Rückblick nicht vor, obwohl es darum geht | Zeile „Zurückgelegt“, Entnahmen abgezogen |
+| Auf ein teils gespartes Konto umbuchen zählte nur über „Zurücklegen“ als gespart, Löschen nahm es nicht zurück | zählt immer, die App sagt es, Löschen und Ändern nehmen es zurück |
+| „Länger warten“ überschrieb den Tag, an dem der Wunsch eingetragen wurde, ohne „Rückgängig“ | Tag bleibt, mit „Rückgängig“ |
+| „Pausieren“ und „Fortsetzen“ ohne jede Rückmeldung | sagen, was jetzt gilt, mit „Rückgängig“ |
+| Nach dem Bearbeiten einer regelmäßigen Buchung fragte die App erneut, ob sie noch gebraucht wird | die Antwort bleibt |
+| Ausgeblendete Konten und Kategorien waren nicht mehr zu finden | zugeklappt am Ende der Liste, „Einblenden“ |
+| „Sicherung speichern“ auf dem Start führte nur zu den Einstellungen, „Prüfen“ nur zur Kontenliste | tun, was darauf steht |
+| Kontozeilen sahen nicht antippbar aus, Fixkosten im Monat ließen sich nicht öffnen | Pfeil; Fixkosten öffnen ihre Buchungen |
+| „Macht mir Freude“ und „Einfach Lust drauf“ meinten fast dasselbe | „Ganz spontan“ |
+| „6 % vom Sparziel“ ließ einen Kauf klein wirken | erst ab 10 % |
+
 ## Bringt die App etwas?
 
 Das kann keine Prüfung vorab beweisen. Die App misst es deshalb selbst: Unter *Rückblick → Wochen* steht nach acht vollen Wochen (mit Ivy-Daten nach vier), was eine Woche am Anfang und zuletzt gekostet hat. Das ist ein Vorher-Nachher-Vergleich, kein Beweis: Auch Jahreszeit oder Zufall spielen mit.

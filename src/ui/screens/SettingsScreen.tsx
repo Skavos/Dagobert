@@ -121,6 +121,7 @@ export function CategoriesScreen() {
   const { categories } = useData();
   const [edit, setEdit] = useState<Partial<Category> | null>(null);
   const [sorting, setSorting] = useState(false);
+  const away = categories.filter((c) => c.archived);
   /** Moves one place up within the group by swapping the two order numbers. */
   const up = async (c: Category, above: Category) => {
     await db.categories.bulkPut([{ ...c, order: above.order }, { ...above, order: c.order }]);
@@ -143,6 +144,11 @@ export function CategoriesScreen() {
           </Section>
         );
       })}
+      {away.length > 0 && !sorting && (
+        <More title="Ausgeblendete Kategorien">
+          {away.map((c) => <RowLink key={c.id} value="Einblenden" onClick={async () => { await db.categories.update(c.id, { archived: false }); toast('Kategorie eingeblendet', () => db.categories.put(c)); }}>{c.name}</RowLink>)}
+        </More>
+      )}
       {edit && <CategoryEditor c={edit} onClose={() => setEdit(null)} />}
     </SubPage>
   );

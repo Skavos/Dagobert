@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { centsToInput, euro, parseCents } from '../../core/money';
 import { goalProgress, goalWords, savingRoute } from '../../core/stats';
-import { newId, setAside } from '../../db/repo';
+import { deleteTx, newId, saveTx } from '../../db/repo';
 import { useData } from '../data';
 import { go } from '../router';
 import { Band } from '../components/Note';
@@ -12,7 +12,7 @@ import { toast } from '../components/toast';
  * Money that was not spent only counts once it has moved: offered right after dropping a wish and
  * after a week below the budget. Never tied to buying (rounding up can make people spend more).
  */
-export function SetAside({ cents: offered, fallback }: { cents: number; fallback: string }) {
+export function SetAside({ cents: offered, fallback, forWeek }: { cents: number; fallback: string; forWeek?: string | undefined }) {
   const { accounts, settings, balance, today } = useData();
   const [text, setText] = useState(centsToInput(offered));
   const route = savingRoute(accounts, settings.goal?.accountId);
@@ -24,9 +24,9 @@ export function SetAside({ cents: offered, fallback }: { cents: number; fallback
   const forGoal = goal && goal.accountId === route.to.id ? goal : null;
   const saved = goalProgress(route.to, balance.get(route.to.id) ?? 0);
   const save = async () => {
-    const undo = await setAside({ id: newId(), type: 'transfer', cents, day: today, createdAt: Date.now(), accountId: route.from.id, toAccountId: route.to.id });
+    const { id } = await saveTx({ id: newId(), type: 'transfer', cents, day: today, createdAt: Date.now(), accountId: route.from.id, toAccountId: route.to.id, ...(forWeek ? { forWeek } : {}) });
     leave();
-    toast(`${euro(cents)} zurückgelegt`, undo);
+    toast(`${euro(cents)} zurückgelegt`, async () => (await deleteTx(id), undefined));
   };
 
   return (

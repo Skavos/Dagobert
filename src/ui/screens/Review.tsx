@@ -82,12 +82,16 @@ function Month({ tabs, month, onMonth }: { tabs: ReactNode; month: string; onMon
 
       <Section title="Außerdem">
         <dl className="divide-y divide-line">
-          <Line label="Fixkosten" cents={s.fixed} />
-          <Line label="Einnahmen" cents={s.income} />
+          {/* What was kept comes first: it is what all of this is for. */}
+          {s.saved !== 0 && <Line label={s.saved > 0 ? 'Zurückgelegt' : 'Vom Gesparten genommen'} cents={Math.abs(s.saved)} />}
           {s.invested > 0 && <Line label="In Aktien" cents={s.invested} />}
+          <Line label="Einnahmen" cents={s.income} />
           {s.untracked !== 0 && <Line label="Nicht eingetragen" cents={s.untracked} />}
         </dl>
-        <div className="border-t border-line"><RowLink onClick={() => go(`/buchungen?monat=${month}`)}>Buchungen im {monthLabel(month, today)}</RowLink></div>
+        <div className="border-t border-line">
+          {s.fixed > 0 && <RowLink value={<strong className="text-[1.0625rem] font-bold text-ink">{euro(s.fixed)}</strong>} onClick={() => go(`/buchungen?fixkosten&monat=${month}`)}><span className="text-muted">Fixkosten</span></RowLink>}
+          <RowLink onClick={() => go(`/buchungen?monat=${month}`)}>Buchungen im {monthLabel(month, today)}</RowLink>
+        </div>
       </Section>
     </TabPage>
   );

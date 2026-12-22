@@ -2,29 +2,31 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { monthOf, monthLabel } from '../../core/time';
 import { euro } from '../../core/money';
+import { groupOf } from '../../core/stats';
 import { useData } from '../data';
 import { Button, inputClass, SubPage } from '../components/ui';
 import { TxList } from '../components/TxList';
 
 const PAGE = 60;
 
-export function Bookings({ categoryId, month, accountId }: { categoryId: string | null; month: string | null; accountId: string | null }) {
+export function Bookings({ categoryId, month, accountId, fixedOnly = false }: { categoryId: string | null; month: string | null; accountId: string | null; fixedOnly?: boolean }) {
   const { txs, cats, accounts, today } = useData();
   const [q, setQ] = useState('');
   const [n, setN] = useState(PAGE);
   const query = useDeferredValue(q.trim().toLowerCase());
-  const title = (categoryId && (cats.get(categoryId)?.name ?? 'Ohne Kategorie')) || accounts.find((a) => a.id === accountId)?.name || (month ? 'Buchungen' : 'Alle Buchungen');
+  const title = (categoryId && (cats.get(categoryId)?.name ?? 'Ohne Kategorie')) || accounts.find((a) => a.id === accountId)?.name || (fixedOnly && 'Fixkosten') || (month ? 'Buchungen' : 'Alle Buchungen');
 
   const found = useMemo(
     () => txs.filter((t) => {
       if (month && monthOf(t.day) !== month) return false;
       if (categoryId && (categoryId === 'ohne' ? cats.has(t.categoryId ?? '') || t.type !== 'expense' : t.categoryId !== categoryId)) return false;
+      if (fixedOnly && (t.type === 'transfer' || t.type === 'adjust' || groupOf(t, cats) !== 'fixed')) return false;
       if (accountId && t.accountId !== accountId && t.toAccountId !== accountId) return false;
       if (!query) return true;
       const name = accounts.find((a) => a.id === t.accountId)?.name ?? '';
       return `${t.note ?? ''} ${cats.get(t.categoryId ?? '')?.name ?? ''} ${name} ${euro(t.cents)}`.toLowerCase().includes(query);
     }),
-    [txs, cats, accounts, query, month, categoryId, accountId],
+    [txs, cats, accounts, query, month, categoryId, accountId, fixedOnly],
   );
 
   return (

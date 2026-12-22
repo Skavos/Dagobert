@@ -156,14 +156,21 @@ export interface MonthSummary {
   untracked: Cents;
   /** Moved into shares, minus what was taken out again. Never the price going up or down. */
   invested: Cents;
+  /** Moved to where it is saved, minus what was taken from a savings account again. Without shares. */
+  saved: Cents;
   byCategory: { categoryId: string | undefined; group: CategoryGroup; cents: Cents; count: number }[];
 }
 
 export function monthSummary(data: Pick<Data, 'txs' | 'categories' | 'accounts'>, month: string): MonthSummary {
   const cats = catMap(data.categories);
   const invest = new Set(data.accounts.filter((a) => a.kind === 'invest').map((a) => a.id));
+  // An account that is only partly saved: what comes in is saved, what goes out was everyday money.
+  const keeps = (id: string | undefined, coming: boolean) => {
+    const a = data.accounts.find((x) => x.id === id);
+    return !!a && a.kind !== 'invest' && (a.savedCents === undefined ? a.kind === 'savings' : coming);
+  };
   const rows = new Map<string, MonthSummary['byCategory'][number]>();
-  const s: MonthSummary = { income: 0, fixed: 0, open: 0, untracked: 0, invested: 0, byCategory: [] };
+  const s: MonthSummary = { income: 0, fixed: 0, open: 0, untracked: 0, invested: 0, saved: 0, byCategory: [] };
   for (const t of data.txs) {
     if (monthOf(t.day) !== month) continue;
     if (t.type === 'adjust') {
@@ -172,6 +179,7 @@ export function monthSummary(data: Pick<Data, 'txs' | 'categories' | 'accounts'>
     }
     if (t.type === 'transfer') {
       s.invested += (invest.has(t.toAccountId ?? '') ? t.cents : 0) - (invest.has(t.accountId) ? t.cents : 0);
+      s.saved += (keeps(t.toAccountId, true) ? t.cents : 0) - (keeps(t.accountId, false) ? t.cents : 0);
       continue;
     }
     const group = groupOf(t, cats);
@@ -331,6 +339,12 @@ export function savingRoute(accounts: Account[], goalAccountId: string | undefin
 }
 
 /**
+ * The one week a transfer or correction belongs to, so nothing is taken off two weeks. The look back
+ * says so itself; a balance corrected on a Monday by hand is about the days before.
+ */
+const weekOf = (t: Tx): DayKey => t.forWeek ?? weekStart(t.type === 'adjust' ? addDays(t.day, -1) : t.day);
+
+/**
  * What a finished week left over, minus what was already put aside or turned out to be missing.
  * Said only when the week is ending (Sunday evening) or over: before that it would read as permission to spend.
  */
@@ -339,7 +353,7 @@ export function leftover(d: Pick<Data, 'txs' | 'accounts' | 'settings'>, cats: C
   if (!limit || today < addDays(monday, 6) || (startedAt && dayKey(new Date(startedAt)) > monday)) return null;
   let rest = limit - weekSpend(d.txs, cats, monday);
   for (const t of d.txs) {
-    if (t.day < monday) continue;
+    if (weekOf(t) !== monday) continue;
     if (t.type === 'transfer' && !t.recurringId && isSaving(d.accounts, t.toAccountId)) rest -= t.cents;
     if (t.type === 'adjust' && t.cents < 0 && !isInvest(d.accounts, t.accountId)) rest += t.cents;
   }
