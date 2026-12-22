@@ -31,9 +31,13 @@ export async function updateSettings(patch: Partial<Settings>): Promise<void> {
   });
 }
 
-async function grow(accountId: string | undefined, by: Cents): Promise<void> {
+/** Returns by how much the saved part really changed: it stops at 0. */
+async function grow(accountId: string | undefined, by: Cents): Promise<Cents> {
   const a = await db.accounts.get(accountId ?? '');
-  if (a?.savedCents !== undefined) await db.accounts.update(a.id, { savedCents: Math.max(0, a.savedCents + by) });
+  if (a?.savedCents === undefined) return 0;
+  const savedCents = Math.max(0, a.savedCents + by);
+  await db.accounts.update(a.id, { savedCents });
+  return savedCents - a.savedCents;
 }
 
 /**
@@ -50,7 +54,7 @@ async function putTx(tx: Tx): Promise<Tx> {
   return saved;
 }
 
-const unsave = async (tx: Tx | undefined): Promise<void> => (tx?.toSaved ? grow(tx.toAccountId, -tx.cents) : undefined);
+const unsave = async (tx: Tx | undefined): Promise<Cents> => (tx?.toSaved ? grow(tx.toAccountId, -tx.cents) : 0);
 
 /** Saves a booking; a wish it fulfils is closed in the same step. Returns it as it was stored. */
 export async function saveTx(tx: Tx): Promise<Tx> {
@@ -66,7 +70,7 @@ export async function saveTx(tx: Tx): Promise<Tx> {
 export async function deleteTx(id: string): Promise<() => Promise<void>> {
   return db.transaction('rw', db.txs, db.wishes, db.accounts, async () => {
     const tx = await db.txs.get(id);
-    await unsave(tx);
+    const unsaved = await unsave(tx);
     const wish = tx?.wishId ? await db.wishes.get(tx.wishId) : undefined;
     await db.txs.delete(id);
     // The purchase did not happen after all, so the wish waits for a decision again.
@@ -74,7 +78,8 @@ export async function deleteTx(id: string): Promise<() => Promise<void>> {
     return () => db.transaction('rw', db.txs, db.wishes, db.accounts, async () => {
       if (tx) {
         await db.txs.put(tx);
-        if (tx.toSaved) await grow(tx.toAccountId, tx.cents);
+        // Exactly what was taken away: the saved part may have been set lower by hand in between
+        if (tx.toSaved) await grow(tx.toAccountId, -unsaved);
       }
       if (wish) await db.wishes.put(wish);
     });

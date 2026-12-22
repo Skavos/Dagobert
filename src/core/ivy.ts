@@ -53,7 +53,7 @@ export function readIvy(text: string, existing: { accounts: Account[]; categorie
   const [head, ...rows] = parseCsv(text);
   const at = new Map((head ?? []).map((h, i) => [h.trim(), i]));
   if (!COLUMNS.every((c) => at.has(c))) {
-    throw new Error('Diese Datei ist kein Ivy-Wallet-Export. In Ivy: Einstellungen → „Als CSV exportieren“.');
+    throw new Error('Diese Datei ist kein Ivy-Wallet-Export. In Ivy unter Einstellungen „Als CSV exportieren“ antippen.');
   }
   const get = (r: string[], c: Column) => (r[at.get(c)!] ?? '').trim();
 
