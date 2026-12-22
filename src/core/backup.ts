@@ -48,6 +48,9 @@ export function readBackup(text: string): Data {
   let json: unknown;
   try {
     json = JSON.parse(text);
+    // One file for all own apps (Tresor): take Dagobert's part.
+    const common = json as { format?: string; apps?: { dagobert?: unknown } } | null;
+    if (common?.format === 'tresor-sicherung') json = common.apps?.dagobert;
   } catch {
     throw new Error(`Das ist keine Sicherung aus ${APP_NAME}.`);
   }

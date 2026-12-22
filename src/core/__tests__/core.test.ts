@@ -176,6 +176,8 @@ describe('backup and csv', () => {
   };
   it('restores exactly what was saved', () => expect(readBackup(writeBackup(data, new Date()))).toEqual(JSON.parse(JSON.stringify(data))));
   it('refuses other files with a readable message', () => {
+    expect(readBackup(`{"format":"tresor-sicherung","apps":{"dagobert":${writeBackup(data, new Date())}}}`)).toEqual(JSON.parse(JSON.stringify(data)));
+    expect(() => readBackup('{"format":"tresor-sicherung","apps":{}}')).toThrow(/keine Sicherung/);
     expect(() => readBackup('hallo')).toThrow(/keine Sicherung/);
     expect(() => readBackup('{"format":"engram-backup"}')).toThrow(/keine Sicherung/);
   });

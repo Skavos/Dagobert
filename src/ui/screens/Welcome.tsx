@@ -61,7 +61,7 @@ export function Welcome() {
         <Button variant="text" onClick={() => backup.current?.click()}>Sicherung laden</Button>
       </div>
       <input ref={ivy} type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden onChange={read(importIvyFile)} />
-      <input ref={backup} type="file" accept=".json,application/json" hidden onChange={read(restoreFile)} />
+      <input ref={backup} type="file" accept=".json,application/json,.txt,text/plain" hidden onChange={read(restoreFile)} />
     </main>
   );
 }

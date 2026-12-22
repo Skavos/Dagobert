@@ -65,7 +65,7 @@ export function SettingsScreen() {
       <p className="mt-8 text-sm text-muted">{APP_NAME} {__APP_VERSION__}</p>
 
       <input ref={ivy} type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden onChange={read(importIvyFile)} />
-      <input ref={backup} type="file" accept=".json,application/json" hidden onChange={read(restoreFile)} />
+      <input ref={backup} type="file" accept=".json,application/json,.txt,text/plain" hidden onChange={read(restoreFile)} />
 
       {edit === 'limit' && (
         <AmountSheet title="Wochenbudget" label="Pro Woche" value={settings.weeklyLimitCents} onClose={() => setEdit(null)} onSave={(c) => updateSettings({ weeklyLimitCents: c })}
