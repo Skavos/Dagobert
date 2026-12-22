@@ -53,7 +53,7 @@ function Month({ tabs, month, onMonth }: { tabs: ReactNode; month: string; onMon
               <IconButton label="Nächster Monat" disabled={month >= monthOf(today)} className="disabled:opacity-35" onClick={() => onMonth(addMonth(month, 1))}><ChevronRight size={24} aria-hidden /></IconButton>
             </div>
           </div>
-          <Figure>{euroRound(s.open)}</Figure>
+          <Figure>{euro(s.open)}</Figure>
           <p className="mb-3 mt-3">für Alltag und Extras</p>
           <div className="-mx-5"><Band /></div>
         </>
@@ -138,8 +138,8 @@ function Worthwhile({ tabs }: { tabs: ReactNode }) {
         <>
           {tabs}
           <h2 className="mb-3 mt-4 font-bold">Hat es sich gelohnt?</h2>
-          {total.cents > 0 && <Figure>{euroRound(total.worthCents)}</Figure>}
-          <p className="mb-3 mt-3">{total.cents > 0 ? `haben sich gelohnt, von ${euroRound(total.cents)}, die du bewertet hast` : 'Du hast noch nichts bewertet. Der Wochenrückblick fragt dich danach.'}</p>
+          {total.cents > 0 && <Figure>{euro(total.worthCents)}</Figure>}
+          <p className="mb-3 mt-3">{total.cents > 0 ? `haben sich gelohnt, von ${euro(total.cents)}, die du bewertet hast` : 'Du hast noch nichts bewertet. Der Wochenrückblick fragt dich danach.'}</p>
           <div className="-mx-5"><Band value={total.cents > 0 ? total.worthCents / total.cents : undefined} /></div>
         </>
       }
@@ -152,7 +152,7 @@ function Worthwhile({ tabs }: { tabs: ReactNode }) {
               <li key={w.categoryId} className="flex min-h-13 items-center gap-3 py-2">
                 <span className="text-muted"><CategoryIcon icon={cats.get(w.categoryId)?.icon} /></span>
                 <span className="min-w-0 flex-1 truncate">{cats.get(w.categoryId)?.name}</span>
-                <span className="tnum"><strong>{euroRound(w.worthCents)}</strong> von {euroRound(w.cents)}</span>
+                <span className="tnum"><strong>{euro(w.worthCents)}</strong> von {euro(w.cents)}</span>
               </li>
             ))}
           </ul>

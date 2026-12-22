@@ -94,8 +94,8 @@ function Prompt() {
   const since = settings.lastBackupAt ? now - settings.lastBackupAt : null;
   if ((since === null && txs.length >= 20) || (since !== null && since > 30 * DAY_MS)) {
     return (
-      <Card onOpen={() => go('/einstellungen')} action="Backup machen" icon={<Sign Icon={DatabaseBackup} />} onDismiss={() => updateSettings({ backupHintAt: Date.now() })}>
-        <strong className="block leading-snug">Backup</strong>Deine Daten liegen nur auf diesem Handy.
+      <Card onOpen={() => go('/einstellungen')} action="Sicherung speichern" icon={<Sign Icon={DatabaseBackup} />} onDismiss={() => updateSettings({ backupHintAt: Date.now() })}>
+        <strong className="block leading-snug">Sicherung</strong>Deine Daten liegen nur auf diesem Handy.
       </Card>
     );
   }

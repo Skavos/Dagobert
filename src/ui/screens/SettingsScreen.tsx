@@ -52,12 +52,12 @@ export function SettingsScreen() {
         <Segmented label="Darstellung" value={theme} onChange={(t) => { pickTheme(t); setTheme(t); }} options={[{ value: 'system', label: 'Automatisch' }, { value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }]} />
       </Section>
 
-      <Section title="Backup">
-        <p className="text-muted">Deine Daten liegen nur auf diesem Gerät. {settings.lastBackupAt ? `Letztes Backup: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : 'Es gibt noch kein Backup.'}{safe === false && ' Installiere die App auf dem Startbildschirm, dann löscht der Browser sie nicht von selbst.'}</p>
-        <Button className="mt-4" onClick={async () => { if (await saveBackup()) toast('Backup gesichert'); }}>Backup sichern</Button>
+      <Section title="Sicherung">
+        <p className="text-muted">Deine Daten liegen nur auf diesem Gerät. {settings.lastBackupAt ? `Letzte Sicherung: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : 'Es gibt noch keine Sicherung.'}{safe === false && ' Installiere die App auf dem Startbildschirm, dann löscht der Browser sie nicht von selbst.'}</p>
+        <Button className="mt-4" onClick={async () => { if (await saveBackup()) toast('Sicherung gespeichert'); }}>Sicherung speichern</Button>
       </Section>
       <More title="Importieren, exportieren, löschen">
-        <RowLink onClick={() => setEdit('restore')}>Backup wiederherstellen</RowLink>
+        <RowLink onClick={() => setEdit('restore')}>Sicherung laden</RowLink>
         <RowLink onClick={() => ivy.current?.click()}>Aus Ivy Wallet übernehmen</RowLink>
         <RowLink onClick={() => void saveCsv()}>Als Tabelle exportieren (CSV)</RowLink>
         <RowLink onClick={() => setEdit('erase')}>Alles löschen</RowLink>
@@ -73,15 +73,15 @@ export function SettingsScreen() {
       )}
       {edit === 'hourly' && <WageSheet onClose={() => setEdit(null)} />}
       {edit === 'restore' && (
-        <Sheet title="Backup wiederherstellen" onClose={() => setEdit(null)}>
-          <p className="mb-5">Das Backup ersetzt alles, was jetzt in der App ist.</p>
+        <Sheet title="Sicherung laden" onClose={() => setEdit(null)}>
+          <p className="mb-5">Die Sicherung ersetzt alles, was jetzt in der App ist.</p>
           <Button onClick={() => { setEdit(null); backup.current?.click(); }}>Datei auswählen</Button>
           <Button variant="text" className="mt-2" onClick={() => setEdit(null)}>Abbrechen</Button>
         </Sheet>
       )}
       {edit === 'erase' && (
         <Sheet title="Alles löschen?" onClose={() => setEdit(null)}>
-          <p className="mb-5">Alle Buchungen, Wünsche und Konten werden von diesem Gerät gelöscht. Ohne Backup sind sie weg.</p>
+          <p className="mb-5">Alle Buchungen, Wünsche und Konten werden von diesem Gerät gelöscht. Ohne Sicherung sind sie weg.</p>
           <Button onClick={() => setEdit(null)}>Behalten</Button>
           <Button variant="outline" className="mt-3" onClick={async () => { const d = await loadAll(); await eraseAll(); go('/', { replace: true }); toast('Alles gelöscht', () => replaceAll(d)); }}>Alles löschen</Button>
         </Sheet>

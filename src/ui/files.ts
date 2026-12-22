@@ -30,7 +30,7 @@ async function hand(file: File): Promise<boolean> {
 
 export async function saveBackup(): Promise<boolean> {
   const now = new Date();
-  const ok = await hand(new File([writeBackup(await loadAll(), now)], `${DB_NAME}-backup-${dayKey(now)}.json`, { type: 'application/json' }));
+  const ok = await hand(new File([writeBackup(await loadAll(), now)], `${DB_NAME}-sicherung-${dayKey(now)}.json`, { type: 'application/json' }));
   if (ok) await updateSettings({ lastBackupAt: now.getTime() });
   return ok;
 }
@@ -41,7 +41,7 @@ export async function saveCsv(): Promise<void> {
 
 export async function restoreFile(f: File): Promise<string> {
   await replaceAll(readBackup(await f.text()));
-  return 'Backup wiederhergestellt';
+  return 'Sicherung geladen';
 }
 
 export async function importIvyFile(f: File): Promise<string> {

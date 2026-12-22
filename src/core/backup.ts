@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { APP_NAME } from '../config';
 import type { Data } from './types';
 import { catMap, isRefund } from './stats';
 import { csvCell } from './csv';
@@ -48,10 +49,10 @@ export function readBackup(text: string): Data {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new Error('Die Datei ist kein Backup (kein lesbares JSON).');
+    throw new Error(`Das ist keine Sicherung aus ${APP_NAME}.`);
   }
   const r = schema.safeParse(json);
-  if (!r.success) throw new Error('Die Datei ist kein gültiges Backup dieser App.');
+  if (!r.success) throw new Error(`Das ist keine Sicherung aus ${APP_NAME}.`);
   return r.data.data as Data;
 }
 

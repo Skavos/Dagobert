@@ -30,11 +30,11 @@ export function Bookings({ categoryId, month, accountId }: { categoryId: string 
   return (
     <SubPage title={title} fallback="/rueckblick">
       {month && <p className="-mt-1 mb-3 text-muted">{monthLabel(month, today)}</p>}
-      <div className="relative mb-5">
+      {txs.length > 0 && <div className="relative mb-5">
         <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
         <input type="search" aria-label="Buchungen durchsuchen" placeholder="Notiz, Kategorie oder Betrag" value={q} onChange={(e) => { setQ(e.target.value); setN(PAGE); }} className={`${inputClass} pl-12`} />
-      </div>
-      {found.length ? <TxList txs={found.slice(0, n)} /> : <p className="text-muted">Nichts gefunden.</p>}
+      </div>}
+      {found.length ? <TxList txs={found.slice(0, n)} /> : <p className="text-muted">{query ? 'Nichts gefunden.' : month ? 'Keine Buchungen in diesem Monat.' : 'Noch keine Buchungen.'}</p>}
       {found.length > n && <Button variant="outline" className="mt-6" onClick={() => setN(n + PAGE)}>Ältere zeigen</Button>}
     </SubPage>
   );

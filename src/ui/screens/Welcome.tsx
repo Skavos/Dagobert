@@ -58,7 +58,7 @@ export function Welcome() {
       <p className="mt-3 text-sm text-muted">Alles bleibt auf diesem Gerät und lässt sich später ändern.</p>
       <div className="mt-6 border-t border-line pt-3">
         <Button variant="text" onClick={() => ivy.current?.click()}>Aus Ivy Wallet übernehmen</Button>
-        <Button variant="text" onClick={() => backup.current?.click()}>Backup wiederherstellen</Button>
+        <Button variant="text" onClick={() => backup.current?.click()}>Sicherung laden</Button>
       </div>
       <input ref={ivy} type="file" accept=".csv,text/csv,text/comma-separated-values,text/plain" hidden onChange={read(importIvyFile)} />
       <input ref={backup} type="file" accept=".json,application/json" hidden onChange={read(restoreFile)} />

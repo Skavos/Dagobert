@@ -7,7 +7,7 @@ const whole = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR
 const minus = (s: string): string => s.replace('-', '−');
 
 export const euro = (c: Cents): string => minus(exact.format(c / 100));
-/** For overviews, where cents are noise. */
+/** Only for estimates, goals and yearly costs („etwa 120 €“). Sums of real bookings always use `euro`. */
 export const euroRound = (c: Cents): string => minus(whole.format(Math.round(c / 100)));
 
 export const MAX_CENTS = 99_999_999;

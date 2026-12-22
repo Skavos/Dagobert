@@ -20,7 +20,8 @@ Persönliche Geld-App (Android-PWA, GitHub Pages) für **einen** Nutzer. UI deut
 - Löschen ohne Rückfrage, aber mit „Rückgängig“.
 - Text ≥ 7:1, Umrisse ≥ 3:1 (Test). Tippziele ≥ 44 px. Muss bei 360 × 640 und 200 % Schrift bedienbar bleiben.
 - Erklärtexte nur, solange etwas leer ist. Einstellungen dort anbieten, wo sie nützen (z. B. Stundenlohn beim Wunsch).
-- Wörter: Wunsch, Wochenbudget, Nicht eingetragen, Zurücklegen, Nicht gekauft. Nicht mehr: Rahmen, gelassen, abgleichen, erfasst.
+- Beträge: Summen aus Buchungen immer mit Cent (`euro`), nur Schätzungen, Ziele und Jahreskosten rund (`euroRound`).
+- Wörter: Sicherung (nicht Backup), Wunsch, Wochenbudget, Nicht eingetragen, Zurücklegen, Nicht gekauft. Nicht mehr: Rahmen, gelassen, abgleichen, erfasst.
 - Zurücklegen nur nach Verzicht oder Wochenrest anbieten, nie beim Kaufen (Aufrunden kann Ausgaben erhöhen).
 
 ## Gestaltung: „Geldschein“

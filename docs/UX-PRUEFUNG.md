@@ -19,7 +19,7 @@ Geprüft in der gebauten App mit Chromium im Handyformat, mit erfundenen Daten. 
 | „1 % von Japan“ ließ einen Kauf klein wirken | Anteil am Ziel erst ab 5 %, sonst Anteil am Wochenbudget |
 | „Dein Einkommen reicht für 270 €“ bei üblichen 170 € las sich wie eine Erlaubnis | nur sichtbar, wenn man darüber liegt |
 | Beträge unter 10 € wurden nie hinterfragt, gerade sie werden oft bereut | „3-mal Kaffee, zusammen 11,70 €“ als eine Frage |
-| Backup-Hinweis ließ sich nicht wegklicken und stand wochenlang da | wegklickbar, kommt nach 14 Tagen wieder |
+| Sicherungs-Hinweis ließ sich nicht wegklicken und stand wochenlang da | wegklickbar, kommt nach 14 Tagen wieder |
 | Sonntagabend wurde „Zurücklegen“ nie angeboten | Woche gilt am Sonntagabend als vorbei |
 | Wochenrest konnte durch vergessene Einträge zu hoch sein | nur nach geprüftem Kontostand |
 | Wer „Weiß ich noch nicht“ wählte, wurde nie wieder nach einem Budget gefragt | einmaliger Hinweis, sobald eine typische Woche bekannt ist |
