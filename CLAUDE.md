@@ -21,7 +21,10 @@ Persönliche Geld-App (Android-PWA, GitHub Pages) für **einen** Nutzer. UI deut
 - Text ≥ 7:1, Umrisse ≥ 3:1 (Test). Tippziele ≥ 44 px. Muss bei 360 × 640 und 200 % Schrift bedienbar bleiben.
 - Erklärtexte nur, solange etwas leer ist. Einstellungen dort anbieten, wo sie nützen (z. B. Stundenlohn beim Wunsch).
 - Beträge: Summen aus Buchungen immer mit Cent (`euro`), nur Schätzungen, Ziele und Jahreskosten rund (`euroRound`).
+- **Texte:** so kurz wie möglich, alltägliche Wörter, kein Zuspruch und keine Sprüche. Keine Zeichen wie „→“, „…“, „·“ oder Gedankenstriche, Anführungszeichen nur wenn nötig. Nichts zweimal auf einer Seite sagen. Gleiches heißt überall gleich: Neues „Neuer Wunsch“, „Neues Konto“; Ändern „… bearbeiten“; Auswege „Abbrechen“ oder „Überspringen“; Meldungen „… gelöscht“, „Gespeichert“; Felder „Name“, „Betrag“, „Konto“.
+- **Platz nach SEEV:** Häufiges und Wichtiges oben und auffällig, Seltenes unten oder zugeklappt, an der Stelle, an der man es erwartet. Listenzeilen überall gleich: Symbol, Name, Betrag in einer Größe. Ein Symbol hat eine Bedeutung.
 - Wörter: Sicherung (nicht Backup), Wunsch, Wochenbudget, Nicht eingetragen, Zurücklegen, Nicht gekauft. Nicht mehr: Rahmen, gelassen, abgleichen, erfasst.
+- **Konten:** Alltag, Gespart, Aktien (`purposeOf`), die große Zahl ist nur der Alltag. Nie „frei“ oder „verfügbar“, das lädt zum Ausgeben ein. Kursänderungen sind weder Einnahme noch Ausgabe und stehen nur beim Konto: keine Prozente, keine Erinnerung.
 - Zurücklegen nur nach Verzicht oder Wochenrest anbieten, nie beim Kaufen (Aufrunden kann Ausgaben erhöhen).
 
 ## Gestaltung: „Geldschein“

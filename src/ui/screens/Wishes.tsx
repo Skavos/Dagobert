@@ -43,9 +43,9 @@ export function Wishes() {
         <>
           {open.length > 0 && <Figure>{euroRound(open.reduce((sum, w) => sum + w.cents, 0))}</Figure>}
           <p className="mb-3 mt-3">
-            {open.length > 0 ? (open.length === 1 ? 'Ein Wunsch wartet.' : `${open.length} Wünsche warten.`)
-              : wishes.length === 0 ? 'Etwas entdeckt? Trag es hier ein, statt es gleich zu kaufen. Später fragt die App, ob du es noch willst.'
-              : 'Gerade wartet nichts.'}
+            {open.length > 0 ? (open.length === 1 ? '1 offener Wunsch' : `${open.length} offene Wünsche`)
+              : wishes.length === 0 ? 'Trag ein, was du kaufen willst. Nach der Wartezeit fragt die App, ob du es noch willst.'
+              : 'Keine offenen Wünsche'}
           </p>
           <div className="-mx-5"><Band /></div>
         </>
@@ -60,10 +60,10 @@ export function Wishes() {
               <button type="button" onClick={() => go(`/wunsch/${w.id}`)} className="flex min-h-20 w-full flex-wrap items-center gap-x-4 py-3 text-left active:bg-sunk">
                 <Rosette id={w.id} ripe={ripeness(w, now)} />
                 <span className="min-w-0 flex-1 basis-[7rem]">
-                  <span className="block truncate font-bold">{w.name}</span>
+                  <span className="block truncate font-medium">{w.name}</span>
                   <span className="text-sm text-muted">{isReady(w, now) ? 'Willst du es noch?' : waitLabel(w, now)}</span>
                 </span>
-                <span className="tnum ml-auto font-semibold">{euro(w.cents)}</span>
+                <span className="tnum ml-auto text-[1.0625rem] font-bold">{euro(w.cents)}</span>
               </button>
             </li>
           ))}
@@ -75,7 +75,7 @@ export function Wishes() {
           <p className="text-muted">
             {s.dropped} nicht gekauft{s.droppedCents > 0 && ` (${euroRound(s.droppedCents)})`}, {s.bought} gekauft
           </p>
-          {insight && <p className="mt-2">Von {insight.total} Wünschen mit „{reasonLabel(insight.reason)}“ hast du {insight.dropped} nicht gekauft.</p>}
+          {insight && <p className="mt-2">Von {insight.total} Wünschen mit dem Grund {reasonLabel(insight.reason)} hast du {insight.dropped} nicht gekauft.</p>}
           <ul className="mt-2 divide-y divide-line">
             {past.slice(0, all ? undefined : 3).map((w) => (
               <li key={w.id} className="flex min-h-14 items-center gap-3 py-2">
@@ -83,7 +83,7 @@ export function Wishes() {
                   <span className="block truncate font-medium">{w.name}</span>
                   <span className="text-sm text-muted">{w.status === 'dropped' ? 'Nicht gekauft' : 'Gekauft'}</span>
                 </span>
-                <span className="tnum text-muted">{euro(w.cents)}</span>
+                <span className="tnum text-[1.0625rem] font-bold text-muted">{euro(w.cents)}</span>
               </li>
             ))}
           </ul>
@@ -122,17 +122,17 @@ export function WishNew(props: { name: string; link: string }) {
   };
 
   return (
-    <SubPage title="Was möchtest du kaufen?" tone="wish">
+    <SubPage title="Neuer Wunsch" tone="wish">
       <div className="space-y-5">
-        <Field label="Was">{(id) => <TextInput id={id} value={name} onChange={setName} autoFocus={!props.name} placeholder="Zum Beispiel: Kopfhörer" />}</Field>
+        <Field label="Name">{(id) => <TextInput id={id} value={name} onChange={setName} autoFocus={!props.name} placeholder="Zum Beispiel Kopfhörer" />}</Field>
         <Field label="Preis">{(id) => <MoneyInput id={id} value={price} onChange={setPrice} />}</Field>
       </div>
       <Facts facts={facts} />
-      {cents > 0 && !settings.hourlyCents && !settings.goal && <Button variant="text" className="mt-2" onClick={() => setAskWage(true)}>Wie lange arbeite ich dafür?</Button>}
+      {cents > 0 && !settings.hourlyCents && !settings.goal && <Button variant="text" className="mt-2" onClick={() => setAskWage(true)}>Arbeitszeit berechnen</Button>}
       {askWage && <WageSheet onClose={() => setAskWage(false)} />}
       {ok && (
         <>
-          <h2 id="why" className="mb-2 mt-6 text-[0.9375rem] font-semibold">Warum gerade jetzt? <span className="font-normal text-muted">(freiwillig)</span></h2>
+          <h2 id="why" className="mb-2 mt-6 text-[0.9375rem] font-semibold">Warum jetzt? <span className="font-normal text-muted">(freiwillig)</span></h2>
           <div role="group" aria-labelledby="why" className="grid grid-cols-2 gap-2">
             {REASONS.map((r) => <Chip key={r.value} on={r.value === reason} className="!px-2" onClick={() => setReason(reason === r.value ? null : r.value)}>{r.label}</Chip>)}
           </div>
@@ -142,7 +142,7 @@ export function WishNew(props: { name: string; link: string }) {
           </div>
           <div className="mt-8 space-y-3">
             <Button onClick={wait}>{option.label} warten</Button>
-            <Button variant="outline" onClick={drop}>Doch nicht kaufen</Button>
+            <Button variant="outline" onClick={drop}>Nicht kaufen</Button>
           </div>
         </>
       )}
@@ -169,7 +169,7 @@ export function WishDecide({ id }: { id: string }) {
   const afterDrop = useAfterDrop();
   const w = wishes.find((x) => x.id === id);
   if (!w || w.status !== 'waiting') {
-    return <SubPage title="Wunsch" fallback="/warten"><p className="mb-6">Hier ist schon entschieden.</p><Button onClick={() => go('/warten', { replace: true })}>Zur Warteliste</Button></SubPage>;
+    return <SubPage title="Wunsch" fallback="/warten"><p className="mb-6">Dieser Wunsch ist schon entschieden.</p><Button onClick={() => go('/warten', { replace: true })}>Zu den Wünschen</Button></SubPage>;
   }
   const ready = isReady(w, now);
   const drop = async () => {
@@ -185,7 +185,7 @@ export function WishDecide({ id }: { id: string }) {
 
   return (
     <SubPage
-      title={ready ? 'Willst du es noch?' : 'Wartet noch'}
+      title={ready ? 'Willst du es noch?' : 'Wunsch'}
       fallback="/warten"
       tone="wish"
       hero={
@@ -193,8 +193,8 @@ export function WishDecide({ id }: { id: string }) {
           <Rosette id={w.id} ripe={ripeness(w, now)} size={168} className="-mb-14 -mr-12 ml-auto" />
           <p className="break-words text-xl font-bold leading-tight">{w.name}</p>
           <div className="mt-2"><Figure>{euro(w.cents)}</Figure></div>
-          <p className="mt-3">{ready ? `Gewünscht: ${dayLabel(dayKey(new Date(w.createdAt)), today)}` : waitLabel(w, now)}</p>
-          {w.reason && <p>Dein Grund damals: „{reasonLabel(w.reason)}“</p>}
+          <p className="mt-3">{ready ? `Eingetragen: ${dayLabel(dayKey(new Date(w.createdAt)), today)}` : waitLabel(w, now)}</p>
+          {w.reason && <p>Grund: {reasonLabel(w.reason)}</p>}
         </div>
       }
     >
@@ -203,11 +203,11 @@ export function WishDecide({ id }: { id: string }) {
       )}
       <Facts facts={priceFacts(w.cents, settings, typical)} />
       <div className="mt-8 space-y-3">
-        <Button variant="outline" onClick={drop}>Nein, nicht kaufen</Button>
-        {ready ? <Button variant="outline" onClick={buy}>Ja, ich kaufe es</Button> : <Button variant="text" onClick={buy}>Schon gekauft</Button>}
-        {ready && !more && <Button variant="text" onClick={() => setMore(true)}>Noch etwas warten</Button>}
+        <Button variant="outline" onClick={drop}>Nicht kaufen</Button>
+        {ready ? <Button variant="outline" onClick={buy}>Kaufen</Button> : <Button variant="text" onClick={buy}>Schon gekauft</Button>}
+        {ready && !more && <Button variant="text" onClick={() => setMore(true)}>Länger warten</Button>}
         {ready && more && (
-          <div role="group" aria-label="Noch warten" className="grid grid-cols-4 gap-2">
+          <div role="group" aria-label="Länger warten" className="grid grid-cols-4 gap-2">
             {WAIT_OPTIONS.map((o) => <Chip key={o.days} className="!px-1" onClick={() => extend(o.days, o.label)}>{o.label}</Chip>)}
           </div>
         )}

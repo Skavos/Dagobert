@@ -113,7 +113,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
       <main className="mx-auto flex min-h-dvh max-w-lg flex-col px-5 pb-6">
         <Header onRemove={remove} />
         <p className="mt-8 font-num text-5xl">{euro(old.cents)}</p>
-        <p className="mt-3 text-muted">{account?.kind === 'invest' ? 'Wertänderung' : 'Nicht eingetragen'}, {account?.name}, {dayLabel(old.day, today)}</p>
+        <p className="mt-3 text-muted">{account?.kind === 'invest' ? 'Kursänderung' : 'Nicht eingetragen'}, {account?.name}, {dayLabel(old.day, today)}</p>
         <div className="flex-1" />
         <Button variant="outline" onClick={() => back()}>Zurück</Button>
       </main>
@@ -148,8 +148,8 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
         ) : (
           <>
             <Grid items={incomeCats} value={categoryId} onPick={setCategory} label="Einnahme" />
-            <h2 className="mb-1 mt-3 px-2 text-sm font-semibold text-muted">Geld zurück für</h2>
-            <Grid items={spendCats} value={categoryId} onPick={setCategory} label="Geld zurück für" />
+            <h2 className="mb-1 mt-3 px-2 text-sm font-semibold text-muted">Erstattung für</h2>
+            <Grid items={spendCats} value={categoryId} onPick={setCategory} label="Erstattung für" />
           </>
         )}
       </div>
@@ -177,7 +177,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
       <Button className="shrink-0" disabled={!!missing} onClick={save}>{missing ?? (old ? 'Speichern' : `${euro(cents)} eintragen`)}</Button>
 
       {(sheet === 'account' || sheet === 'to') && (
-        <Sheet title={sheet === 'to' ? 'Auf welches Konto?' : type === 'transfer' ? 'Von welchem Konto?' : 'Welches Konto?'} onClose={() => setSheet(null)}>
+        <Sheet title={sheet === 'to' ? 'Nach' : type === 'transfer' ? 'Von' : 'Konto'} onClose={() => setSheet(null)}>
           <div className="space-y-2">
             {open.map((a) => (
               <Chip key={a.id} on={a.id === (sheet === 'to' ? toAccountId : accountId)} className="w-full !justify-start" onClick={() => { (sheet === 'to' ? setTo : setAccount)(a.id); setSheet(null); }}>
@@ -188,7 +188,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
         </Sheet>
       )}
       {sheet === 'date' && (
-        <Sheet title="Wann war das?" onClose={() => setSheet(null)}>
+        <Sheet title="Datum" onClose={() => setSheet(null)}>
           <div className="grid grid-cols-2 gap-2">
             {[0, 1, 2, 3].map((n) => {
               const d = addDays(today, -n);
@@ -198,14 +198,14 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
           <label className="mt-4 block text-[0.9375rem] font-semibold">Anderer Tag
             <input type="date" max={today} value={day} onChange={(e) => e.target.value && e.target.value <= today && setDay(e.target.value)} className="mt-1.5 min-h-13 w-full rounded-[3px] border-[1.5px] border-line-strong bg-surface px-4 font-normal" />
           </label>
-          <Button className="mt-5" onClick={() => setSheet(null)}>Übernehmen</Button>
+          <Button className="mt-5" onClick={() => setSheet(null)}>Fertig</Button>
         </Sheet>
       )}
       {sheet === 'note' && (
         <Sheet title="Notiz" onClose={() => setSheet(null)}>
           <form onSubmit={(e) => { e.preventDefault(); setSheet(null); }}>
-            <input autoFocus aria-label="Notiz" value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="Zum Beispiel: Mittag mit Kollegen" className="min-h-13 w-full rounded-[3px] border-[1.5px] border-line-strong bg-surface px-4 placeholder:text-muted" />
-            <Button type="submit" className="mt-4">Übernehmen</Button>
+            <input autoFocus aria-label="Notiz" value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} placeholder="Zum Beispiel Mittagessen" className="min-h-13 w-full rounded-[3px] border-[1.5px] border-line-strong bg-surface px-4 placeholder:text-muted" />
+            <Button type="submit" className="mt-4">Fertig</Button>
           </form>
         </Sheet>
       )}
@@ -225,7 +225,7 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
 function Header({ children, onRemove }: { children?: React.ReactNode; onRemove?: () => void }) {
   return (
     <header className="-mx-3 flex shrink-0 items-center gap-1 pt-[max(8px,env(safe-area-inset-top))]">
-      <h1 className="sr-only">{onRemove ? 'Buchung ändern' : 'Neue Buchung'}</h1>
+      <h1 className="sr-only">{onRemove ? 'Buchung bearbeiten' : 'Neue Buchung'}</h1>
       <IconButton label="Abbrechen" onClick={() => back()}><X size={24} aria-hidden /></IconButton>
       <div className="flex-1">{children}</div>
       {onRemove ? <IconButton label="Buchung löschen" onClick={onRemove}><Trash2 size={22} strokeWidth={1.75} aria-hidden /></IconButton> : <span className="w-2" />}

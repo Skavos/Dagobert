@@ -135,17 +135,17 @@ export function sustainableWeek(recurring: Recurring[], accounts: Account[]): Ce
  */
 export function frameWords(spent: Cents, limit: Cents, refunded = false): string {
   const r = limit > 0 ? spent / limit : 1;
-  if (spent <= 0) return refunded ? 'Erstattungen gleichen deine Ausgaben aus.' : 'Noch nichts ausgegeben.';
-  if (r < 0.18) return 'Ein kleiner Teil deines Wochenbudgets.';
-  if (r < 0.29) return 'Etwa ein Viertel deines Wochenbudgets.';
-  if (r < 0.42) return 'Etwa ein Drittel deines Wochenbudgets.';
-  if (r < 0.58) return 'Etwa die Hälfte deines Wochenbudgets.';
-  if (r < 0.71) return 'Etwa zwei Drittel deines Wochenbudgets.';
-  if (r < 0.88) return 'Etwa drei Viertel deines Wochenbudgets.';
-  if (r <= 1) return 'Dein Wochenbudget ist fast aufgebraucht.';
+  if (spent <= 0) return refunded ? 'Erstattungen und Ausgaben gleichen sich aus' : 'Noch nichts ausgegeben';
+  if (r < 0.18) return 'Ein kleiner Teil vom Wochenbudget';
+  if (r < 0.29) return 'Etwa ein Viertel vom Wochenbudget';
+  if (r < 0.42) return 'Etwa ein Drittel vom Wochenbudget';
+  if (r < 0.58) return 'Etwa die Hälfte vom Wochenbudget';
+  if (r < 0.71) return 'Etwa zwei Drittel vom Wochenbudget';
+  if (r < 0.88) return 'Etwa drei Viertel vom Wochenbudget';
+  if (r <= 1) return 'Wochenbudget fast aufgebraucht';
   // Two steps past the line instead of „failed“, and something to do now instead of „next week“.
-  if (r <= 1.15) return 'Knapp über deinem Wochenbudget. Das kommt vor.';
-  return 'Über deinem Wochenbudget. Was warten kann, wartet bis Montag.';
+  if (r <= 1.15) return 'Knapp über dem Wochenbudget';
+  return 'Über dem Wochenbudget. Verschiebe, was warten kann.';
 }
 
 export interface MonthSummary {
@@ -154,6 +154,8 @@ export interface MonthSummary {
   open: Cents;
   /** Corrections on everyday accounts: money that left without being entered. */
   untracked: Cents;
+  /** Moved into shares, minus what was taken out again. Never the price going up or down. */
+  invested: Cents;
   byCategory: { categoryId: string | undefined; group: CategoryGroup; cents: Cents; count: number }[];
 }
 
@@ -161,14 +163,17 @@ export function monthSummary(data: Pick<Data, 'txs' | 'categories' | 'accounts'>
   const cats = catMap(data.categories);
   const invest = new Set(data.accounts.filter((a) => a.kind === 'invest').map((a) => a.id));
   const rows = new Map<string, MonthSummary['byCategory'][number]>();
-  const s: MonthSummary = { income: 0, fixed: 0, open: 0, untracked: 0, byCategory: [] };
+  const s: MonthSummary = { income: 0, fixed: 0, open: 0, untracked: 0, invested: 0, byCategory: [] };
   for (const t of data.txs) {
     if (monthOf(t.day) !== month) continue;
     if (t.type === 'adjust') {
       if (!invest.has(t.accountId) && t.cents < 0) s.untracked -= t.cents;
       continue;
     }
-    if (t.type === 'transfer') continue;
+    if (t.type === 'transfer') {
+      s.invested += (invest.has(t.toAccountId ?? '') ? t.cents : 0) - (invest.has(t.accountId) ? t.cents : 0);
+      continue;
+    }
     const group = groupOf(t, cats);
     if (group === 'income') {
       s.income += t.type === 'income' ? t.cents : -t.cents;
@@ -203,6 +208,28 @@ export function balances(accounts: Account[], txs: Tx[]): Map<string, Cents> {
   }
   return m;
 }
+
+export interface Purpose {
+  daily: Cents;
+  saved: Cents;
+  invested: Cents;
+}
+
+/** What the money on an account is for. Always adds up to the balance, as the bank shows it. */
+export function purposeOf(a: Pick<Account, 'kind' | 'savedCents'>, balance: Cents): Purpose {
+  if (a.kind === 'invest') return { daily: 0, saved: 0, invested: balance };
+  if (a.savedCents === undefined) return a.kind === 'savings' ? { daily: 0, saved: balance, invested: 0 } : { daily: balance, saved: 0, invested: 0 };
+  const saved = Math.min(a.savedCents, Math.max(0, balance));
+  return { daily: balance - saved, saved, invested: 0 };
+}
+
+/** How far a goal kept on this account is. */
+export function goalProgress(a: Account | undefined, balance: Cents): Cents {
+  return Math.max(0, a?.savedCents === undefined ? balance : purposeOf(a, balance).saved);
+}
+
+/** A share price that went up or down: nothing was spent or earned. */
+export const isPriceChange = (tx: Tx, accounts: Account[]): boolean => tx.type === 'adjust' && isInvest(accounts, tx.accountId);
 
 /* ---- Looking back: was it worth it? ---- */
 
@@ -291,15 +318,15 @@ export function daysSinceEntry(txs: Tx[], now: number): number | null {
 /* ---- Putting money aside ---- */
 
 const isSaving = (accounts: Account[], id: string | undefined): boolean => {
-  const kind = accounts.find((a) => a.id === id)?.kind;
-  return kind === 'savings' || kind === 'invest';
+  const a = accounts.find((x) => x.id === id);
+  return a?.kind === 'savings' || a?.kind === 'invest' || a?.savedCents !== undefined;
 };
 
 /** From where to where money not spent can go; null without a savings account. */
 export function savingRoute(accounts: Account[], goalAccountId: string | undefined): { from: Account; to: Account } | null {
   const open = accounts.filter((a) => !a.archived);
-  const to = open.find((a) => a.id === goalAccountId && isSaving(open, a.id)) ?? open.find((a) => a.kind === 'savings');
-  const from = open.find((a) => a.kind === 'giro');
+  const to = open.find((a) => a.id === goalAccountId && isSaving(open, a.id)) ?? open.find((a) => a.kind !== 'invest' && isSaving(open, a.id));
+  const from = open.find((a) => a.kind === 'giro' && a.id !== to?.id);
   return to && from ? { from, to } : null;
 }
 
@@ -323,6 +350,6 @@ const isInvest = (accounts: Account[], id: string): boolean => accounts.find((a)
 
 /** Early on what is done motivates more, later what is left (Koo & Fishbach 2012). */
 export function goalWords(saved: Cents, goal: Cents): string {
-  if (saved >= goal) return `Geschafft: ${euroRound(goal)} sind da.`;
-  return saved * 2 < goal ? `Schon ${euroRound(saved)} von ${euroRound(goal)}` : `Nur noch ${euroRound(goal - saved)} bis ${euroRound(goal)}`;
+  if (saved >= goal) return `Ziel erreicht: ${euroRound(goal)}`;
+  return saved * 2 < goal ? `${euroRound(saved)} von ${euroRound(goal)}` : `Noch ${euroRound(goal - saved)} bis ${euroRound(goal)}`;
 }

@@ -40,6 +40,22 @@ export async function saveTx(tx: Tx): Promise<void> {
   });
 }
 
+/** Moves money to where it is saved. Where only a part is saved, that part grows with it. */
+export async function setAside(tx: Tx): Promise<() => Promise<void>> {
+  return db.transaction('rw', db.txs, db.wishes, db.settings, db.accounts, async () => {
+    await saveTx(tx);
+    const grow = async (by: Cents) => {
+      const to = await db.accounts.get(tx.toAccountId ?? '');
+      if (to?.savedCents !== undefined) await db.accounts.update(to.id, { savedCents: Math.max(0, to.savedCents + by) });
+    };
+    await grow(tx.cents);
+    return () => db.transaction('rw', db.txs, db.accounts, async () => {
+      await db.txs.delete(tx.id);
+      await grow(-tx.cents);
+    });
+  });
+}
+
 /** Deletes a booking and returns what is needed to bring it back. */
 export async function deleteTx(id: string): Promise<() => Promise<void>> {
   return db.transaction('rw', db.txs, db.wishes, async () => {

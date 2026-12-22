@@ -69,7 +69,7 @@ function Month({ tabs, month, onMonth }: { tabs: ReactNode; month: string; onMon
                   <button type="button" onClick={() => go(`/buchungen?kategorie=${encodeURIComponent(r.categoryId ?? 'ohne')}&monat=${month}`)} className="flex min-h-12 w-full items-center gap-3 py-1 text-left active:bg-sunk">
                     <span className="text-muted"><CategoryIcon icon={c?.icon} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex justify-between gap-3"><span className="truncate">{c?.name ?? 'Ohne Kategorie'}</span><span className="tnum font-semibold">{euro(r.cents)}</span></span>
+                      <span className="flex justify-between gap-3"><span className="truncate">{c?.name ?? 'Ohne Kategorie'}</span><span className="tnum text-[1.0625rem] font-bold">{euro(r.cents)}</span></span>
                       <span aria-hidden className="mt-1 block h-1 bg-ink" style={{ width: `${Math.max(1, (r.cents / max) * 100)}%` }} />
                     </span>
                   </button>
@@ -84,9 +84,10 @@ function Month({ tabs, month, onMonth }: { tabs: ReactNode; month: string; onMon
         <dl className="divide-y divide-line">
           <Line label="Fixkosten" cents={s.fixed} />
           <Line label="Einnahmen" cents={s.income} />
+          {s.invested > 0 && <Line label="In Aktien" cents={s.invested} />}
           {s.untracked !== 0 && <Line label="Nicht eingetragen" cents={s.untracked} />}
         </dl>
-        <div className="border-t border-line"><RowLink onClick={() => go(`/buchungen?monat=${month}`)}>Alle Buchungen im {monthLabel(month, today)}</RowLink></div>
+        <div className="border-t border-line"><RowLink onClick={() => go(`/buchungen?monat=${month}`)}>Buchungen im {monthLabel(month, today)}</RowLink></div>
       </Section>
     </TabPage>
   );
@@ -100,7 +101,7 @@ function Weeks({ tabs }: { tabs: ReactNode }) {
   const w = weeks.find((x) => x.monday === picked) ?? weeks[weeks.length - 1];
   const diff = change(txs, cats, today, settings.startedAt);
   const ref = yardstick(typical, sustainable);
-  const line: Line | null = settings.weeklyLimitCents ? { cents: settings.weeklyLimitCents, label: 'dein Wochenbudget' } : ref && { cents: ref.cents, label: ref.kind === 'typical' ? 'eine typische Woche' : 'so weit reicht dein Einkommen' };
+  const line: Line | null = settings.weeklyLimitCents ? { cents: settings.weeklyLimitCents, label: 'Wochenbudget' } : ref && { cents: ref.cents, label: ref.kind === 'typical' ? 'eine typische Woche' : 'so weit reicht dein Einkommen' };
 
   return (
     <TabPage
@@ -118,8 +119,8 @@ function Weeks({ tabs }: { tabs: ReactNode }) {
         </>
       }
     >
-      {weeks.length > 1 && w ? <div className="mt-6"><WeekChart weeks={weeks} selected={w} onPick={pick} line={line} /></div> : <p className="mt-6 text-muted">Ab der zweiten Woche siehst du hier deine Wochen im Vergleich.</p>}
-      {diff && <p className="mt-6 border-t border-line pt-4">{diff.from === 'import' ? `Vor ${APP_NAME}` : 'In deinen ersten vier Wochen'} etwa {euroRound(diff.before)} pro Woche, zuletzt etwa {euroRound(diff.after)}.</p>}
+      {weeks.length > 1 && w ? <div className="mt-6"><WeekChart weeks={weeks} selected={w} onPick={pick} line={line} /></div> : <p className="mt-6 text-muted">Der Vergleich beginnt ab der zweiten Woche.</p>}
+      {diff && <p className="mt-6 border-t border-line pt-4">{diff.from === 'import' ? `Vor ${APP_NAME}` : 'Anfangs'} etwa {euroRound(diff.before)} pro Woche, zuletzt etwa {euroRound(diff.after)}.</p>}
     </TabPage>
   );
 }
@@ -137,22 +138,22 @@ function Worthwhile({ tabs }: { tabs: ReactNode }) {
       hero={
         <>
           {tabs}
-          <h2 className="mb-3 mt-4 font-bold">Hat es sich gelohnt?</h2>
+          <h2 className="mb-3 mt-4 font-bold">Bewertete Käufe</h2>
           {total.cents > 0 && <Figure>{euro(total.worthCents)}</Figure>}
-          <p className="mb-3 mt-3">{total.cents > 0 ? `haben sich gelohnt, von ${euro(total.cents)}, die du bewertet hast` : 'Du hast noch nichts bewertet. Der Wochenrückblick fragt dich danach.'}</p>
+          <p className="mb-3 mt-3">{total.cents > 0 ? `von ${euro(total.cents)} haben sich gelohnt` : 'Noch nichts bewertet'}</p>
           <div className="-mx-5"><Band value={total.cents > 0 ? total.worthCents / total.cents : undefined} /></div>
         </>
       }
     >
-      {waiting && <Button variant="outline" className="mt-6" onClick={() => go('/woche')}>Letzte Käufe bewerten</Button>}
+      {waiting && <Button variant="outline" className="mt-6" onClick={() => go('/woche')}>Wochenrückblick starten</Button>}
       {rows.length > 0 && (
         <Section title="Nach Kategorie">
           <ul className="divide-y divide-line">
             {rows.map((w) => (
-              <li key={w.categoryId} className="flex min-h-13 items-center gap-3 py-2">
+              <li key={w.categoryId} className="flex min-h-14 items-center gap-3 py-2">
                 <span className="text-muted"><CategoryIcon icon={cats.get(w.categoryId)?.icon} /></span>
                 <span className="min-w-0 flex-1 truncate">{cats.get(w.categoryId)?.name}</span>
-                <span className="tnum"><strong>{euro(w.worthCents)}</strong> von {euro(w.cents)}</span>
+                <span className="tnum"><strong className="text-[1.0625rem] font-bold">{euro(w.worthCents)}</strong> von {euro(w.cents)}</span>
               </li>
             ))}
           </ul>
@@ -168,7 +169,7 @@ interface Line {
 }
 
 function Line({ label, cents }: { label: string; cents: number }) {
-  return <div className="flex min-h-11 items-center justify-between"><dt className="text-muted">{label}</dt><dd className="tnum font-semibold">{euro(cents)}</dd></div>;
+  return <div className="flex min-h-11 items-center justify-between"><dt className="text-muted">{label}</dt><dd className="tnum text-[1.0625rem] font-bold">{euro(cents)}</dd></div>;
 }
 
 /** One series, so no legend; the big number above names the chosen week. */

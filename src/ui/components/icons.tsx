@@ -1,5 +1,5 @@
 import {
-  Baby, Banknote, BookOpen, BriefcaseBusiness, Car, Coffee, Coins, CreditCard, Droplets, Dumbbell, Gift, HeartPulse, House, Music,
+  ArrowLeftRight, Baby, Banknote, BookOpen, BriefcaseBusiness, Car, Coffee, Coins, CreditCard, Droplets, Dumbbell, Gift, HeartPulse, House, Music,
   PawPrint, PiggyBank, Plane, Repeat, Shield, Shirt, ShoppingBag, ShoppingBasket, Smartphone, Tag, Ticket, TramFront, TrendingUp, Utensils, Wrench,
   type LucideIcon,
 } from 'lucide-react';
@@ -16,6 +16,9 @@ export const ICON_LABEL: Record<string, string> = {
   shirt: 'T-Shirt', phone: 'Handy', dumbbell: 'Hantel', book: 'Buch', music: 'Musik', pet: 'Pfote', kid: 'Baby', tool: 'Werkzeug',
 };
 const ACCOUNT_ICONS: Record<AccountKind, LucideIcon> = { giro: CreditCard, cash: Banknote, savings: PiggyBank, invest: TrendingUp };
+
+/** Money that only changes places, wherever it is listed. The repeat arrows mean a subscription. */
+export const TransferIcon = () => <ArrowLeftRight size={24} strokeWidth={1.75} aria-hidden />;
 
 export function CategoryIcon({ icon, size = 22 }: { icon: string | undefined; size?: number }) {
   const I = CATEGORY_ICONS[icon ?? ''] ?? Tag;

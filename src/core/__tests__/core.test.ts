@@ -124,22 +124,22 @@ describe('pause', () => {
   });
   it('ripens while it waits', () => {
     expect([P.ripeness(w, -5), P.ripeness(w, 1.5 * 86_400_000), P.ripeness(w, 9e9)]).toEqual([0, 0.5, 1]);
-    expect(P.waitLabel(w, 0)).toBe('noch 3 Tage');
-    expect(P.waitLabel(w, -59_000)).toBe('noch 3 Tage');
-    expect(P.waitLabel(w, 2 * 86_400_000)).toBe('noch 24 Stunden');
-    expect(P.waitLabel(w, 3 * 86_400_000 - 1)).toBe('noch 1 Stunde');
+    expect(P.waitLabel(w, 0)).toBe('Noch 3 Tage');
+    expect(P.waitLabel(w, -59_000)).toBe('Noch 3 Tage');
+    expect(P.waitLabel(w, 2 * 86_400_000)).toBe('Noch 24 Stunden');
+    expect(P.waitLabel(w, 3 * 86_400_000 - 1)).toBe('Noch 1 Stunde');
     expect(P.isReady(w, 3 * 86_400_000)).toBe(true);
   });
   it('turns prices into work, goal or weeks', () => {
     expect(P.workTime(1000, 2000)).toBe('Etwa 30 Minuten');
     expect(P.workTime(2000, 2000)).toBe('Etwa 1 Stunde');
     expect(P.workTime(18000, 2000)).toBe('Etwa 9 Stunden');
-    expect(P.priceFacts(18000, { hourlyCents: 2000, goal: { name: 'Japan', cents: 200000 } }, 1)).toEqual(['Etwa 9 Stunden Arbeit', '9 % von deinem Sparziel „Japan“']);
+    expect(P.priceFacts(18000, { hourlyCents: 2000, goal: { name: 'Japan', cents: 200000 } }, 1)).toEqual(['Etwa 9 Stunden Arbeit', '9 % vom Sparziel Japan']);
     // A share too small to be felt is left out; the week says more.
-    expect(P.priceFacts(3000, { hourlyCents: 2000, weeklyLimitCents: 15000, goal: { name: 'Japan', cents: 200000 } }, null)).toEqual(['Etwa 1,5 Stunden Arbeit', '20 % deines Wochenbudgets']);
+    expect(P.priceFacts(3000, { hourlyCents: 2000, weeklyLimitCents: 15000, goal: { name: 'Japan', cents: 200000 } }, null)).toEqual(['Etwa 1,5 Stunden Arbeit', '20 % vom Wochenbudget']);
     expect(P.priceFacts(30000, {}, 15000)).toEqual(['So viel wie 2 typische Wochen']);
     expect(P.priceFacts(15000, { weeklyLimitCents: 15000 }, null)).toEqual(['Ein ganzes Wochenbudget']);
-    expect(P.priceFacts(7500, { weeklyLimitCents: 15000 }, null)).toEqual(['50 % deines Wochenbudgets']);
+    expect(P.priceFacts(7500, { weeklyLimitCents: 15000 }, null)).toEqual(['50 % vom Wochenbudget']);
     expect(P.priceFacts(18000, {}, null)).toEqual([]);
   });
   it('reads what shops share', () => {
@@ -184,7 +184,7 @@ describe('backup and csv', () => {
   it('writes a csv that spreadsheets read and do not execute', () => {
     const rows = parseCsv(writeCsv(data), ';');
     expect(rows[0]).toHaveLength(8);
-    expect(rows.slice(1).map((r) => [r[1], r[2]])).toEqual([['Ausgabe', '-10,00'], ['Erstattung', '10,00'], ['Abgleich', '-12,34']]);
+    expect(rows.slice(1).map((r) => [r[1], r[2]])).toEqual([['Ausgabe', '-10,00'], ['Erstattung', '10,00'], ['Korrektur', '-12,34']]);
     expect(rows[1]![6]).toBe("'=1+1");
     expect(rows[1]![4]).toBe('Giro; "Haupt"');
   });
@@ -258,10 +258,37 @@ describe('putting aside and own yardsticks', () => {
     expect(S.savingRoute(accounts, undefined)?.to.id).toBe('s');
     expect(S.savingRoute(accounts.slice(0, 1), undefined)).toBeNull();
   });
+  it('splits an account by what the money is for, and it always adds up', () => {
+    const giro = { kind: 'giro' as const, savedCents: 180000 };
+    expect(S.purposeOf(giro, 215000)).toEqual({ daily: 35000, saved: 180000, invested: 0 });
+    expect(S.purposeOf(giro, 170000)).toEqual({ daily: 0, saved: 170000, invested: 0 });
+    expect(S.purposeOf(giro, -500)).toEqual({ daily: -500, saved: 0, invested: 0 });
+    expect(S.purposeOf({ kind: 'giro' }, 1000)).toEqual({ daily: 1000, saved: 0, invested: 0 });
+    expect(S.purposeOf({ kind: 'savings' }, 1000)).toEqual({ daily: 0, saved: 1000, invested: 0 });
+    expect(S.purposeOf({ kind: 'savings', savedCents: 600 }, 1000)).toEqual({ daily: 400, saved: 600, invested: 0 });
+    expect(S.purposeOf({ kind: 'invest' }, 1000)).toEqual({ daily: 0, saved: 0, invested: 1000 });
+    expect(S.goalProgress({ ...accounts[0]!, savedCents: 180000 }, 215000)).toBe(180000);
+    expect(S.goalProgress(accounts[0], 215000)).toBe(215000);
+  });
+  it('puts money aside on a partly saved account, never from and to the same one', () => {
+    const mixed: Account = { id: 'm', name: 'Zweitkonto', kind: 'giro', openingCents: 0, order: -1, savedCents: 1000 };
+    expect(S.savingRoute([mixed, accounts[0]!], undefined)).toMatchObject({ from: { id: 'g' }, to: { id: 'm' } });
+    expect(S.savingRoute([mixed], undefined)).toBeNull();
+  });
+  it('shares: what goes in counts, what the price does is neither income nor spending', () => {
+    const plan = tx({ type: 'transfer', accountId: 'g', toAccountId: 'd', cents: 50000 });
+    const price = tx({ type: 'adjust', accountId: 'd', cents: -15000 });
+    const m = (txs: Tx[]) => S.monthSummary({ txs, accounts, categories: DEFAULT_CATEGORIES }, '2026-12');
+    expect(m([plan, price])).toMatchObject({ invested: 50000, income: 0, fixed: 0, open: 0, untracked: 0 });
+    expect(m([plan, tx({ type: 'transfer', accountId: 'd', toAccountId: 'g', cents: 20000 })]).invested).toBe(30000);
+    expect(m([tx({ type: 'transfer', accountId: 'g', toAccountId: 's' })]).invested).toBe(0);
+    expect(S.isPriceChange(price, accounts)).toBe(true);
+    expect(S.isPriceChange(tx({ type: 'adjust', accountId: 'g' }), accounts)).toBe(false);
+  });
   it('goal: first what is done, later what is left', () => {
-    expect(S.goalWords(40000, 100000)).toBe(`Schon 400${NB}€ von 1.000${NB}€`);
-    expect(S.goalWords(60000, 100000)).toBe(`Nur noch 400${NB}€ bis 1.000${NB}€`);
-    expect(S.goalWords(120000, 100000)).toContain('Geschafft');
+    expect(S.goalWords(40000, 100000)).toBe(`400${NB}€ von 1.000${NB}€`);
+    expect(S.goalWords(60000, 100000)).toBe(`Noch 400${NB}€ bis 1.000${NB}€`);
+    expect(S.goalWords(120000, 100000)).toContain('Ziel erreicht');
   });
   it('before and after: own weeks only, enough of them', () => {
     const weeks = (from: string, k: number, cents: number) => Array.from({ length: k }, (_, i) => tx({ day: addDays(from, i * 7), cents }));

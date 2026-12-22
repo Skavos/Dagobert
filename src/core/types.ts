@@ -11,6 +11,11 @@ export interface Account {
   openingCents: Cents;
   order: number;
   archived?: boolean;
+  /**
+   * How much of this account is saved; the rest is everyday money. Without it a savings account is
+   * saved as a whole and any other account not at all.
+   */
+  savedCents?: Cents;
 }
 
 /**

@@ -43,7 +43,7 @@ export default defineConfig({
         id: base,
         name: APP_NAME,
         short_name: APP_NAME,
-        description: 'Bewusst ausgeben: erst warten, dann eintragen, später zurückblicken.',
+        description: 'Ausgaben eintragen und Käufe überdenken.',
         lang: 'de',
         start_url: base,
         scope: base,

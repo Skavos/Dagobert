@@ -23,6 +23,15 @@ describe('repo', () => {
     await R.updateSettings({ weeklyLimitCents: undefined });
     expect((await R.loadAll()).settings).toEqual({ onboarded: true, startedAt: expect.any(Number) });
   });
+  it('putting aside raises the saved part, undo takes both back, a backup keeps it', async () => {
+    await db.accounts.put({ ...giro, id: 'm', name: 'Zweitkonto', savedCents: 1000 });
+    const undo = await R.setAside(tx({ id: 'a', type: 'transfer', toAccountId: 'm', cents: 250 }));
+    expect((await db.accounts.get('m'))!.savedCents).toBe(1250);
+    expect(readBackup(writeBackup(await R.loadAll(), new Date())).accounts.find((a) => a.id === 'm')!.savedCents).toBe(1250);
+    await undo();
+    expect((await db.accounts.get('m'))!.savedCents).toBe(1000);
+    expect(await db.txs.count()).toBe(0);
+  });
   it('buying closes the wish, deleting the purchase reopens it, undo restores both', async () => {
     const w = await R.addWish('Lampe', 500, 1);
     const t = tx({ wishId: w.id });

@@ -22,13 +22,13 @@ export function Reconcile({ account, onDone, doneLabel }: { account: Account; on
         onDone(diff !== 0);
       }}
     >
-      <Field label={invest ? 'Aktueller Wert' : 'Wie viel ist wirklich drauf?'} hint={`Bisher in der App: ${euro(known)}`}>
+      <Field label={invest ? 'Wert heute' : 'Stand heute'} hint={`Bisher in der App: ${euro(known)}${invest ? '. Alle paar Monate reicht.' : ''}`}>
         {(id) => <MoneyInput id={id} signed value={text} onChange={setText} />}
       </Field>
       <p className="mt-3 min-h-12" aria-live="polite">
-        {diff === null ? '' : diff === 0 ? 'Stimmt genau.' : invest ? `${diff > 0 ? '+' : '−'}${euro(Math.abs(diff))} Wertänderung.` : diff < 0 ? `${euro(-diff)} werden als „Nicht eingetragen“ ergänzt.` : `${euro(diff)} mehr als gedacht.`}
+        {diff === null ? '' : diff === 0 ? 'Stimmt.' : invest ? `${diff > 0 ? '+' : '−'}${euro(Math.abs(diff))} durch den Kurs. Zählt nicht als ${diff > 0 ? 'Einnahme' : 'Ausgabe'}.` : diff < 0 ? `${euro(-diff)} nicht eingetragen.` : `${euro(diff)} mehr als in der App.`}
       </p>
-      <Button type="submit" className="mt-2" disabled={diff === null}>{doneLabel ?? 'Übernehmen'}</Button>
+      <Button type="submit" className="mt-2" disabled={diff === null}>{doneLabel ?? 'Speichern'}</Button>
     </form>
   );
 }

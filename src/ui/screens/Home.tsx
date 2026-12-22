@@ -1,9 +1,9 @@
 import { ChevronRight, DatabaseBackup, Gauge, NotebookPen, Settings as Gear, WalletCards, X, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { euro, euroRound } from '../../core/money';
-import { frameWords, daysSinceEntry, toRate, weekHasRefund, weekSpend, weekToCheck, yardstick } from '../../core/stats';
+import { frameWords, daysSinceEntry, toRate, weekHasRefund, weekSpend, weekToCheck, yardstick, isPriceChange } from '../../core/stats';
 import { isReady, wishLine } from '../../core/pause';
-import { DAY_MS, shortDay, weekStart } from '../../core/time';
+import { DAY_MS, weekStart } from '../../core/time';
 import { updateSettings } from '../../db/repo';
 import { useData } from '../data';
 import { go } from '../router';
@@ -16,12 +16,13 @@ import { PlanLine } from '../components/Plan';
 const RECENT = 5;
 
 export function Home() {
-  const { txs, cats, today, settings, typical, sustainable } = useData();
+  const { txs, cats, accounts, today, settings, typical, sustainable } = useData();
   const monday = weekStart(today);
   const spent = weekSpend(txs, cats, monday);
   const limit = settings.weeklyLimitCents;
   const ref = yardstick(typical, sustainable);
-  const recent = txs.filter((t) => t.day <= today).slice(0, RECENT);
+  // „−150 €“ from the stock market looks like a purchase here; it is listed with the account.
+  const recent = txs.filter((t) => t.day <= today && !isPriceChange(t, accounts)).slice(0, RECENT);
 
   return (
     <TabPage
@@ -33,8 +34,8 @@ export function Home() {
           <Figure>{euro(spent)}</Figure>
           <p className="mb-3 mt-3">
             {limit ? frameWords(spent, limit, weekHasRefund(txs, cats, monday))
-              : ref ? (ref.kind === 'typical' ? `Eine typische Woche kostet dich etwa ${euroRound(ref.cents)}.` : `Dein Einkommen reicht für etwa ${euroRound(ref.cents)} pro Woche.`)
-              : `Alltag und Extras seit Montag, ${shortDay(monday)}`}
+              : ref ? (ref.kind === 'typical' ? `Typisch sind etwa ${euroRound(ref.cents)} pro Woche` : `Dein Einkommen reicht für etwa ${euroRound(ref.cents)} pro Woche`)
+              : 'für Alltag und Extras'}
           </p>
           <div className="-mx-5"><Band value={limit ? spent / limit : undefined} /></div>
         </>
@@ -45,8 +46,8 @@ export function Home() {
       <Button variant="outline" className="mt-6" onClick={() => go('/wunsch')}>Neuer Wunsch</Button>
       <PlanLine />
 
-      <Section title="Zuletzt" action={txs.length > RECENT && <TextLink className="-mr-2 px-2" onClick={() => go('/buchungen')}>Alle zeigen</TextLink>}>
-        {recent.length ? <RecentTxs txs={recent} /> : <p className="text-muted">Noch nichts eingetragen. Mit dem + trägst du Ausgaben ein. Was du dir erst noch überlegst, wird ein Wunsch.</p>}
+      <Section title="Zuletzt" action={txs.length > RECENT && <TextLink className="-mr-2 px-2" onClick={() => go('/buchungen')}>Alle Buchungen</TextLink>}>
+        {recent.length ? <RecentTxs txs={recent} /> : <p className="text-muted">Noch keine Buchungen. Tippe auf +, um eine Ausgabe einzutragen.</p>}
       </Section>
     </TabPage>
   );
@@ -69,24 +70,24 @@ function Prompt() {
   if (idle !== null && idle >= 5 && now - (settings.welcomeBackAt ?? 0) > 5 * DAY_MS) {
     const seen = () => updateSettings({ welcomeBackAt: Date.now() });
     return (
-      <Card onOpen={() => { void seen(); go('/konten'); }} action="Kontostand prüfen" icon={<Sign Icon={WalletCards} />} onDismiss={seen}>
-        <strong className="block leading-snug">Schön, dass du wieder da bist.</strong>Du musst nichts nachtragen. Prüfe nur kurz deinen Kontostand.
+      <Card onOpen={() => { void seen(); go('/konten'); }} action="Prüfen" icon={<Sign Icon={WalletCards} />} onDismiss={seen}>
+        <strong className="block leading-snug">Stimmt der Kontostand?</strong>Du musst nichts nachtragen.
       </Card>
     );
   }
   const week = weekToCheck(new Date(now), today);
   if (week && (settings.checkedWeek ?? '') < week && (toRate(txs, cats, today).length > 0 || weekSpend(txs, cats, week) > 0)) {
     return (
-      <Card onOpen={() => go('/woche')} action="Zurückblicken" icon={<Sign Icon={NotebookPen} />} onDismiss={() => updateSettings({ checkedWeek: week })}>
-        <strong className="block leading-snug">Wochenrückblick</strong>Was hat sich gelohnt? Dauert etwa eine Minute.
+      <Card onOpen={() => go('/woche')} action="Starten" icon={<Sign Icon={NotebookPen} />} onDismiss={() => updateSettings({ checkedWeek: week })}>
+        <strong className="block leading-snug">Wochenrückblick</strong>Dauert etwa eine Minute.
       </Card>
     );
   }
   if (!settings.weeklyLimitCents && d.typical !== null && !settings.budgetHintSeen) {
     const seen = () => updateSettings({ budgetHintSeen: true });
     return (
-      <Card onOpen={() => { void seen(); go('/einstellungen?budget'); }} action="Wochenbudget festlegen" icon={<Sign Icon={Gauge} />} onDismiss={seen}>
-        <strong className="block leading-snug">Jetzt kennst du deine Wochen.</strong>Eine typische kostet etwa {euroRound(d.typical)}. Willst du dir ein Budget setzen?
+      <Card onOpen={() => { void seen(); go('/einstellungen?budget'); }} action="Festlegen" icon={<Sign Icon={Gauge} />} onDismiss={seen}>
+        <strong className="block leading-snug">Wochenbudget festlegen?</strong>Typisch sind bei dir etwa {euroRound(d.typical)}.
       </Card>
     );
   }
@@ -115,7 +116,7 @@ function Card({ children, action, onOpen, onDismiss, icon }: { children: ReactNo
           <span className="mt-1 flex items-center gap-1 font-bold"><span className="underline decoration-[1.5px] underline-offset-4">{action}</span><ChevronRight size={18} aria-hidden /></span>
         </span>
       </button>
-      {onDismiss && <IconButton label="Ausblenden" onClick={onDismiss} className="-mr-3 mt-1 text-muted"><X size={22} aria-hidden /></IconButton>}
+      {onDismiss && <IconButton label="Hinweis schließen" onClick={onDismiss} className="-mr-3 mt-1 text-muted"><X size={22} aria-hidden /></IconButton>}
     </aside>
   );
 }

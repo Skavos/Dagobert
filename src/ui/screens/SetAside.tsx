@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { centsToInput, euro, parseCents } from '../../core/money';
-import { goalWords, savingRoute } from '../../core/stats';
-import { deleteTx, newId, saveTx } from '../../db/repo';
+import { goalProgress, goalWords, savingRoute } from '../../core/stats';
+import { newId, setAside } from '../../db/repo';
 import { useData } from '../data';
 import { go } from '../router';
 import { Band } from '../components/Note';
@@ -18,32 +18,30 @@ export function SetAside({ cents: offered, fallback }: { cents: number; fallback
   const route = savingRoute(accounts, settings.goal?.accountId);
   const cents = parseCents(text) ?? 0;
   const leave = () => go(fallback, { replace: true });
-  if (!route) return <SubPage title="Zurücklegen" fallback={fallback}><p className="mb-6">Dafür brauchst du ein Sparkonto. Du legst es unter „Konten“ an.</p><Button onClick={() => go('/konten', { replace: true })}>Zu den Konten</Button></SubPage>;
+  if (!route) return <SubPage title="Zurücklegen" fallback={fallback}><p className="mb-6">Dafür brauchst du ein Konto der Art Sparen.</p><Button onClick={() => go('/konten', { replace: true })}>Zu den Konten</Button></SubPage>;
 
   const { goal } = settings;
   const forGoal = goal && goal.accountId === route.to.id ? goal : null;
-  const saved = Math.max(0, balance.get(route.to.id) ?? 0);
+  const saved = goalProgress(route.to, balance.get(route.to.id) ?? 0);
   const save = async () => {
-    const id = newId();
-    await saveTx({ id, type: 'transfer', cents, day: today, createdAt: Date.now(), accountId: route.from.id, toAccountId: route.to.id });
+    const undo = await setAside({ id: newId(), type: 'transfer', cents, day: today, createdAt: Date.now(), accountId: route.from.id, toAccountId: route.to.id });
     leave();
-    toast(`${euro(cents)} zurückgelegt`, () => deleteTx(id));
+    toast(`${euro(cents)} zurückgelegt`, undo);
   };
 
   return (
-    <SubPage title={forGoal ? `Für „${forGoal.name}“ zurücklegen?` : 'Geld zurücklegen?'} fallback={fallback} tone="bank">
-      <p className="mb-6">Du hast es nicht ausgegeben. Auf dem Sparkonto bleibt es dabei.</p>
-      <Field label="Betrag" hint={`Von ${route.from.name} auf ${route.to.name}`}>{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
+    <SubPage title="Zurücklegen" fallback={fallback} tone="bank">
+      <Field label="Betrag" hint={`Von ${route.from.name} nach ${route.to.name}`}>{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
       {forGoal && !settings.hideBalances && cents > 0 && (
         <div className="mt-6">
           <Band value={(saved + cents) / forGoal.cents} />
-          <p className="mt-2" aria-live="polite">Danach {goalWords(saved + cents, forGoal.cents).replace(/^./, (c) => c.toLowerCase())}</p>
+          <p className="mt-2" aria-live="polite">Sparziel {forGoal.name}, danach {goalWords(saved + cents, forGoal.cents).replace(/^./, (c) => c.toLowerCase())}</p>
         </div>
       )}
-      <p className="mt-6">Überweise den Betrag auch in deiner Bank-App. Hier wird er nur eingetragen.</p>
+      <p className="mt-6">Überweise das Geld auch in deiner Bank-App.</p>
       <div className="mt-6 space-y-3">
         <Button disabled={cents <= 0} onClick={save}>{cents > 0 ? `${euro(cents)} zurücklegen` : 'Betrag eingeben'}</Button>
-        <Button variant="text" onClick={leave}>Nein danke</Button>
+        <Button variant="text" onClick={leave}>Überspringen</Button>
       </div>
     </SubPage>
   );

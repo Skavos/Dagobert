@@ -8,11 +8,11 @@ import { bookDue, newId } from '../../db/repo';
 import { useData } from '../data';
 import { go, useRoute } from '../router';
 import { AddButton, Button, Chip, Field, Figure, inputClass, MoneyInput, Segmented, Sheet, SubPage, TextInput } from '../components/ui';
-import { CategoryIcon } from '../components/icons';
+import { CategoryIcon, TransferIcon } from '../components/icons';
 import { toast } from '../components/toast';
 
 /** The big number is the costs, so salary and saving are not mixed in with them. */
-const GROUPS: { type: Recurring['type']; title: string }[] = [{ type: 'expense', title: 'Ausgaben' }, { type: 'transfer', title: 'Sparen' }, { type: 'income', title: 'Einnahmen' }];
+const GROUPS: { type: Recurring['type']; title: string }[] = [{ type: 'expense', title: 'Fixkosten' }, { type: 'transfer', title: 'Umbuchungen' }, { type: 'income', title: 'Einnahmen' }];
 
 export function RecurringScreen() {
   const { recurring, cats, accounts, today } = useData();
@@ -30,13 +30,13 @@ export function RecurringScreen() {
 
   return (
     <SubPage
-      title="Fixkosten und Abos"
+      title="Regelmäßige Buchungen"
       fallback="/konten"
       tone="bank"
-      hero={total > 0 && <div className="pb-5"><Figure>{euroRound(total)}</Figure><p className="mt-3">im Jahr, {euroRound(total / 12)} im Monat</p></div>}
+      hero={total > 0 && <div className="pb-5"><Figure>{euroRound(total)}</Figure><p className="mt-3">Fixkosten im Jahr, {euroRound(total / 12)} im Monat</p></div>}
     >
-      {reserve > 0 && <p className="mb-6">Für jährliche und vierteljährliche Rechnungen: {euroRound(reserve)} im Monat zurücklegen.</p>}
-      {rows.length === 0 && <p className="mb-4 text-muted">Miete, Abos, Gehalt: einmal anlegen, danach bucht die App sie am Stichtag selbst.</p>}
+      {reserve > 0 && <p className="mb-6">Für jährliche und vierteljährliche Rechnungen {euroRound(reserve)} im Monat zurücklegen.</p>}
+      {rows.length === 0 && <p className="mb-4 text-muted">Trag Miete, Abos und Gehalt einmal ein. Danach bucht die App sie automatisch.</p>}
       {GROUPS.map(({ type, title }) => {
         const list = rows.filter((r) => r.type === type);
         return list.length > 0 && (
@@ -45,10 +45,10 @@ export function RecurringScreen() {
             <ul className="divide-y divide-line">
               {list.map((r) => (
                 <li key={r.id}>
-                  <button type="button" onClick={() => setEdit(r)} className="flex min-h-16 w-full flex-wrap items-center gap-x-3 py-2 text-left active:bg-sunk">
-                    <span className="text-muted"><CategoryIcon icon={cats.get(r.categoryId ?? '')?.icon ?? 'repeat'} size={24} /></span>
-                    <span className="min-w-0 flex-1 basis-[8rem]"><span className="block truncate font-medium">{r.name}</span><span className="text-sm text-muted">{r.paused ? 'Pausiert' : `${EVERY_LABEL[r.every]}, wieder am ${shortDay(r.next)}`}</span></span>
-                    <span className="tnum ml-auto text-right"><span className="block font-semibold">{r.type === 'income' ? '+' : ''}{euro(r.cents)}</span>{r.every !== 'year' && r.type === 'expense' && <span className="text-sm text-muted">{euroRound(yearly(r))} im Jahr</span>}</span>
+                  <button type="button" onClick={() => setEdit(r)} className="flex min-h-14 w-full flex-wrap items-center gap-x-3 py-2 text-left active:bg-sunk">
+                    <span className="text-muted">{r.type === 'transfer' ? <TransferIcon /> : <CategoryIcon icon={cats.get(r.categoryId ?? '')?.icon} size={24} />}</span>
+                    <span className="min-w-0 flex-1 basis-[8rem]"><span className="block truncate font-medium">{r.name}</span><span className="text-sm text-muted">{r.paused ? 'Pausiert' : `${EVERY_LABEL[r.every]}, nächste am ${shortDay(r.next)}`}</span></span>
+                    <span className="tnum ml-auto text-right"><span className="block text-[1.0625rem] font-bold">{r.type === 'income' ? '+' : r.type === 'expense' ? '−' : ''}{euro(r.cents)}</span>{r.every !== 'year' && r.type === 'expense' && <span className="text-sm text-muted">{euroRound(yearly(r))} im Jahr</span>}</span>
                   </button>
                 </li>
               ))}
@@ -56,7 +56,7 @@ export function RecurringScreen() {
           </section>
         );
       })}
-      <AddButton onClick={() => setEdit({})}>Regelmäßige Buchung</AddButton>
+      <AddButton onClick={() => setEdit({})}>Neue regelmäßige Buchung</AddButton>
       {edit && <Editor r={edit} onClose={close} />}
     </SubPage>
   );
@@ -99,24 +99,24 @@ function Editor({ r, onClose }: { r: Partial<Recurring>; onClose: () => void }) 
   const remove = async () => {
     await db.recurring.delete(r.id!);
     onClose();
-    toast('Gelöscht. Frühere Buchungen bleiben.', () => db.recurring.put(r as Recurring));
+    toast('Regelmäßige Buchung gelöscht', () => db.recurring.put(r as Recurring));
   };
 
   return (
-    <Sheet title={r.id ? 'Bearbeiten' : 'Regelmäßige Buchung'} onClose={onClose}>
+    <Sheet title={r.id ? 'Regelmäßige Buchung bearbeiten' : 'Neue regelmäßige Buchung'} onClose={onClose}>
       <div className="space-y-5">
-        <Segmented label="Art" value={type} onChange={setType} options={[{ value: 'expense', label: 'Ausgabe' }, { value: 'income', label: 'Einnahme' }, { value: 'transfer', label: 'Sparen' }]} />
-        <Field label="Name">{(id) => <TextInput id={id} value={name} onChange={setName} maxLength={40} placeholder={type === 'income' ? 'Gehalt' : type === 'transfer' ? 'Sparen' : 'Zum Beispiel: Miete'} />}</Field>
+        <Segmented label="Art" value={type} onChange={setType} options={[{ value: 'expense', label: 'Ausgabe' }, { value: 'income', label: 'Einnahme' }, { value: 'transfer', label: 'Umbuchen' }]} />
+        <Field label="Name">{(id) => <TextInput id={id} value={name} onChange={setName} maxLength={40} placeholder={type === 'income' ? 'Zum Beispiel Gehalt' : type === 'transfer' ? 'Zum Beispiel Aktien' : 'Zum Beispiel Miete'} />}</Field>
         <Field label="Betrag">{(id) => <MoneyInput id={id} value={amount} onChange={setAmount} />}</Field>
         <div role="group" aria-label="Wie oft" className="grid grid-cols-2 gap-2">{(Object.keys(EVERY_LABEL) as Every[]).map((e) => <Chip key={e} on={e === every} className="!px-2" onClick={() => setEvery(e)}>{EVERY_LABEL[e]}</Chip>)}</div>
-        <Field label={r.id ? 'Nächstes Mal' : 'Zum ersten Mal'}>{(id) => <input id={id} type="date" value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} />}</Field>
-        <Field label={type === 'income' ? 'Auf Konto' : 'Von Konto'}>{(id) => <select id={id} value={accountId} onChange={(e) => setAccount(e.target.value)} className={inputClass}>{usable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Field>
+        <Field label={r.id ? 'Nächste Buchung' : 'Erste Buchung'}>{(id) => <input id={id} type="date" value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} />}</Field>
+        <Field label={type === 'transfer' ? 'Von' : 'Konto'}>{(id) => <select id={id} value={accountId} onChange={(e) => setAccount(e.target.value)} className={inputClass}>{usable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Field>
         {type === 'transfer' ? (
-          <Field label="Auf Konto">{(id) => <select id={id} value={toAccountId} onChange={(e) => setTo(e.target.value)} className={inputClass}><option value="">Bitte wählen</option>{usable.filter((a) => a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Field>
+          <Field label="Nach">{(id) => <select id={id} value={toAccountId} onChange={(e) => setTo(e.target.value)} className={inputClass}><option value="">Bitte wählen</option>{usable.filter((a) => a.id !== accountId).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Field>
         ) : (
           <Field label="Kategorie">{(id) => <select id={id} value={cat ? categoryId : ''} onChange={(e) => setCategory(e.target.value)} className={inputClass}><option value="">Bitte wählen</option>{[...list].sort((a, b) => Number(b.group === 'fixed') - Number(a.group === 'fixed')).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}</Field>
         )}
-        {type === 'transfer' && !r.id && <p className="text-sm text-muted">Richte denselben Dauerauftrag auch bei deiner Bank ein. Die App bucht nur mit.</p>}
+        {type === 'transfer' && !r.id && <p className="text-sm text-muted">Richte den Dauerauftrag auch bei deiner Bank ein.</p>}
         <Button disabled={!ok} onClick={save}>Speichern</Button>
         {r.id && <div className="grid grid-cols-2 gap-2"><Button variant="text" onClick={pause}>{r.paused ? 'Fortsetzen' : 'Pausieren'}</Button><Button variant="text" onClick={remove}>Löschen</Button></div>}
       </div>

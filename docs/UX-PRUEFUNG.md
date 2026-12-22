@@ -59,6 +59,22 @@ Ausgangspunkt war eine Rückmeldung aus dem Alltag. Alle Funktionen sind geblieb
 | Import, Export und Löschen so auffällig wie das Wochenbudget | zugeklappt |
 | Ein Pfeil an fast jeder Kategorie | erst nach „Sortieren“ |
 
+### Version 0.4: Aktien und Gespartes
+
+| Fund | Lösung |
+|---|---|
+| Ein Kursrückgang stand auf dem Start wie eine Ausgabe | Kursänderungen stehen nur noch beim Konto und unter „Alle Buchungen“ |
+| Geld, das in Aktien ging, kam im Rückblick nicht vor | Zeile „In Aktien“ |
+| Die große Zahl unter Konten mischte Alltag, Gespartes und Aktien | nur noch Alltag; darunter Alltag, Gespart, Aktien |
+| Gespartes und Alltagsgeld auf demselben Konto ließen sich nicht trennen | ein Feld am Konto: „Davon gespart“ |
+| „Depot“, „Wertänderung“ | „Aktien“, „durch den Kurs“ |
+| Lange oder aufmunternde Sätze, doppelte Angaben, Sonderzeichen | gekürzt oder gestrichen |
+| Gleiches hieß verschieden (Hinzufügen und Neu, Ändern und Bearbeiten, Entfernen und Löschen) | je ein Wort |
+| Beträge und Namen in Listen waren verschieden groß | überall gleich |
+| Ein Symbol stand für Abo, Umbuchung und automatische Buchung | Umbuchung hat ein eigenes, „automatisch“ steht als Wort da |
+| Darstellung stand vor der Sicherung, „Konto hinzufügen“ mitten in der Seite | Seltenes nach unten |
+| Wochenbudget, Stundenlohn und Sparziel ließen sich ohne „Rückgängig“ löschen | mit „Rückgängig“ |
+
 ## Bringt die App etwas?
 
 Das kann keine Prüfung vorab beweisen. Die App misst es deshalb selbst: Unter *Rückblick → Wochen* steht nach acht vollen Wochen (mit Ivy-Daten nach vier), was eine Woche am Anfang und zuletzt gekostet hat. Das ist ein Vorher-Nachher-Vergleich, kein Beweis: Auch Jahreszeit oder Zufall spielen mit.

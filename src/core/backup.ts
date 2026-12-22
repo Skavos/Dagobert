@@ -16,7 +16,7 @@ const schema = z.object({
   version: z.literal(1),
   exportedAt: z.string(),
   data: z.object({
-    accounts: z.array(z.object({ id, name: z.string(), kind: z.enum(['giro', 'cash', 'savings', 'invest']), openingCents: cents, order: z.number(), archived: z.boolean().optional() })),
+    accounts: z.array(z.object({ id, name: z.string(), kind: z.enum(['giro', 'cash', 'savings', 'invest']), openingCents: cents, order: z.number(), archived: z.boolean().optional(), savedCents: cents.optional() })),
     categories: z.array(z.object({ id, name: z.string(), icon: z.string(), group: z.enum(['fixed', 'daily', 'extra', 'income']), order: z.number(), archived: z.boolean().optional() })),
     txs: z.array(z.object({
       id, type: z.enum(['expense', 'income', 'transfer', 'adjust']), cents, day, createdAt: time, accountId: id,
@@ -59,7 +59,7 @@ export function readBackup(text: string): Data {
   return r.data.data as Data;
 }
 
-const TYPE_LABEL = { expense: 'Ausgabe', income: 'Einnahme', transfer: 'Umbuchung', adjust: 'Abgleich' } as const;
+const TYPE_LABEL = { expense: 'Ausgabe', income: 'Einnahme', transfer: 'Umbuchung', adjust: 'Korrektur' } as const;
 const WORTH_LABEL = { yes: 'ja', mixed: 'geht so', no: 'nein' } as const;
 
 /** For spreadsheets: semicolons and decimal comma, as a German Excel expects. */

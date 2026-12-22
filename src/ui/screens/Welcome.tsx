@@ -38,24 +38,24 @@ export function Welcome() {
       <Note tone="week" className="overflow-hidden pb-6 pt-[env(safe-area-inset-top)]">
         <Rosette id="dagobert" ripe={1} size={176} className="-mr-9 ml-auto mt-2" />
         <h1 className="-mt-6 font-num text-[min(3.75rem,15.5vw)] leading-none text-note-ink">{APP_NAME}</h1>
-        <p className="mt-3 text-lg leading-snug">Vor dem Kaufen erst warten. Danach selbst eintragen.</p>
+        <p className="mt-3 text-lg leading-snug">Ausgaben eintragen und Käufe überdenken.</p>
       </Note>
 
-      <h2 className="mb-3 mt-8 text-xl font-bold">Wie viel hast du gerade?</h2>
+      <h2 className="mb-3 mt-8 text-xl font-bold">Wie viel Geld hast du gerade?</h2>
       <div className="grid grid-cols-2 gap-3">
         <div><p className="mb-1.5 text-[0.9375rem]">Girokonto</p><MoneyInput signed label="Kontostand Girokonto" value={giro} onChange={setGiro} /></div>
         <div><p className="mb-1.5 text-[0.9375rem]">Bargeld</p><MoneyInput label="Bargeld" value={cash} onChange={setCash} /></div>
       </div>
 
       <h2 className="mt-8 text-xl font-bold">Wie viel willst du pro Woche ausgeben?</h2>
-      <p className="mb-3 text-muted">Für Essen, Alltag und Freizeit. Ohne Miete und andere Fixkosten.</p>
+      <p className="mb-3 text-muted">Ohne Miete und andere Fixkosten.</p>
       <div className="grid grid-cols-4 gap-2">
         {LIMITS.map((l) => <Chip key={l} on={limit === l} className="!px-1" onClick={() => setLimit(limit === l ? undefined : l)}>{l / 100} €</Chip>)}
         <Chip on={limit === undefined} className="col-span-4" onClick={() => setLimit(undefined)}>Weiß ich noch nicht</Chip>
       </div>
 
-      <Button className="mt-10" onClick={start}>Los geht’s</Button>
-      <p className="mt-3 text-sm text-muted">Alles bleibt auf diesem Gerät und lässt sich später ändern.</p>
+      <Button className="mt-10" onClick={start}>Starten</Button>
+      <p className="mt-3 text-sm text-muted">Deine Daten bleiben auf diesem Gerät.</p>
       <div className="mt-6 border-t border-line pt-3">
         <Button variant="text" onClick={() => ivy.current?.click()}>Aus Ivy Wallet übernehmen</Button>
         <Button variant="text" onClick={() => backup.current?.click()}>Sicherung laden</Button>

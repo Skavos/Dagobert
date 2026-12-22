@@ -13,7 +13,7 @@ export function Bookings({ categoryId, month, accountId }: { categoryId: string 
   const [q, setQ] = useState('');
   const [n, setN] = useState(PAGE);
   const query = useDeferredValue(q.trim().toLowerCase());
-  const title = (categoryId && (cats.get(categoryId)?.name ?? 'Ohne Kategorie')) || accounts.find((a) => a.id === accountId)?.name || 'Alle Buchungen';
+  const title = (categoryId && (cats.get(categoryId)?.name ?? 'Ohne Kategorie')) || accounts.find((a) => a.id === accountId)?.name || (month ? 'Buchungen' : 'Alle Buchungen');
 
   const found = useMemo(
     () => txs.filter((t) => {

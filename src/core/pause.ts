@@ -31,8 +31,8 @@ export function waitLabel(w: Wish, now: number): string {
   if (ms <= 0) return 'Bereit';
   // The app's clock ticks once a minute, so a fresh 3-day wish can be seconds longer than 3 days.
   const h = Math.max(1, Math.ceil((ms - 120_000) / 3_600_000));
-  if (h <= 24) return h === 1 ? 'noch 1 Stunde' : `noch ${h} Stunden`;
-  return `noch ${Math.ceil(h / 24)} Tage`;
+  if (h <= 24) return h === 1 ? 'Noch 1 Stunde' : `Noch ${h} Stunden`;
+  return `Noch ${Math.ceil(h / 24)} Tage`;
 }
 
 const num = (n: number, digits: number) => new Intl.NumberFormat('de-DE', { maximumFractionDigits: digits }).format(n);
@@ -59,8 +59,8 @@ export function priceFacts(cents: Cents, s: Settings, typical: Cents | null): st
   if (s.goal && s.goal.cents > 0) {
     const p = (cents / s.goal.cents) * 100;
     // „1 % von Japan“ would make the price look small, the opposite of what this line is for.
-    if (p >= 100) out.push(`So viel wie dein ganzes Sparziel „${s.goal.name}“`);
-    else if (p >= 5) out.push(`${num(p, 0)} % von deinem Sparziel „${s.goal.name}“`);
+    if (p >= 100) out.push(`So viel wie dein Sparziel ${s.goal.name}`);
+    else if (p >= 5) out.push(`${num(p, 0)} % vom Sparziel ${s.goal.name}`);
   }
   const week = s.weeklyLimitCents ?? typical;
   if (out.length < 2 && week) {
@@ -68,7 +68,7 @@ export function priceFacts(cents: Cents, s: Settings, typical: Cents | null): st
     const own = !!s.weeklyLimitCents;
     if (r >= 1.75) out.push(`So viel wie ${num(Math.round(r), 0)} ${own ? 'Wochenbudgets' : 'typische Wochen'}`);
     else if (r >= 0.9) out.push(own ? 'Ein ganzes Wochenbudget' : 'So viel wie eine typische Woche');
-    else if (r >= 0.1) out.push(`${num(Math.round(r * 20) * 5, 0)} % ${own ? 'deines Wochenbudgets' : 'einer typischen Woche'}`);
+    else if (r >= 0.1) out.push(`${num(Math.round(r * 20) * 5, 0)} % ${own ? 'vom Wochenbudget' : 'einer typischen Woche'}`);
   }
   return out;
 }

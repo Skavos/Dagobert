@@ -43,18 +43,18 @@ export function SettingsScreen() {
   return (
     <SubPage title="Einstellungen">
       <Section first title="Geld">
-        <RowLink value={settings.weeklyLimitCents ? euroRound(settings.weeklyLimitCents) : 'Offen'} onClick={() => setEdit('limit')}>Wochenbudget</RowLink>
-        <RowLink value={settings.hourlyCents ? euro(settings.hourlyCents) : 'Offen'} onClick={() => setEdit('hourly')}>Stundenlohn (netto)</RowLink>
+        <RowLink value={settings.weeklyLimitCents ? euroRound(settings.weeklyLimitCents) : undefined} onClick={() => setEdit('limit')}>Wochenbudget</RowLink>
+        <RowLink value={settings.hourlyCents ? euro(settings.hourlyCents) : undefined} onClick={() => setEdit('hourly')}>Stundenlohn</RowLink>
         <RowLink onClick={() => go('/kategorien')}>Kategorien</RowLink>
+      </Section>
+
+      <Section title="Sicherung">
+        <p className="text-muted">Deine Daten liegen nur auf diesem Gerät. {settings.lastBackupAt ? `Letzte Sicherung: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : 'Es gibt noch keine Sicherung.'}{safe === false && ' Installiere die App auf dem Startbildschirm, damit der Browser nichts löscht.'}</p>
+        <Button className="mt-4" onClick={async () => { if (await saveBackup()) toast('Sicherung gespeichert'); }}>Sicherung speichern</Button>
       </Section>
 
       <Section title="Darstellung">
         <Segmented label="Darstellung" value={theme} onChange={(t) => { pickTheme(t); setTheme(t); }} options={[{ value: 'system', label: 'Automatisch' }, { value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }]} />
-      </Section>
-
-      <Section title="Sicherung">
-        <p className="text-muted">Deine Daten liegen nur auf diesem Gerät. {settings.lastBackupAt ? `Letzte Sicherung: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : 'Es gibt noch keine Sicherung.'}{safe === false && ' Installiere die App auf dem Startbildschirm, dann löscht der Browser sie nicht von selbst.'}</p>
-        <Button className="mt-4" onClick={async () => { if (await saveBackup()) toast('Sicherung gespeichert'); }}>Sicherung speichern</Button>
       </Section>
       <More title="Importieren, exportieren, löschen">
         <RowLink onClick={() => setEdit('restore')}>Sicherung laden</RowLink>
@@ -69,7 +69,7 @@ export function SettingsScreen() {
 
       {edit === 'limit' && (
         <AmountSheet title="Wochenbudget" label="Pro Woche" value={settings.weeklyLimitCents} onClose={() => setEdit(null)} onSave={(c) => updateSettings({ weeklyLimitCents: c })}
-          hint={`Für Alltag und Extras, ohne Fixkosten.${typical !== null ? ` Bisher gibst du in einer typischen Woche etwa ${euroRound(typical)} aus.` : ''}${sustainable !== null ? ` Dein Einkommen reicht für etwa ${euroRound(sustainable)}, wenn alle Fixkosten eingetragen sind.` : ''}`} />
+          hint={`Für Alltag und Extras, ohne Fixkosten.${typical !== null ? ` Typisch sind bei dir etwa ${euroRound(typical)}.` : ''}${sustainable !== null ? ` Dein Einkommen reicht für etwa ${euroRound(sustainable)}, wenn alle Fixkosten eingetragen sind.` : ''}`} />
       )}
       {edit === 'hourly' && <WageSheet onClose={() => setEdit(null)} />}
       {edit === 'restore' && (
@@ -81,8 +81,8 @@ export function SettingsScreen() {
       )}
       {edit === 'erase' && (
         <Sheet title="Alles löschen?" onClose={() => setEdit(null)}>
-          <p className="mb-5">Alle Buchungen, Wünsche und Konten werden von diesem Gerät gelöscht. Ohne Sicherung sind sie weg.</p>
-          <Button onClick={() => setEdit(null)}>Behalten</Button>
+          <p className="mb-5">Alle Buchungen, Wünsche und Konten werden gelöscht. Ohne Sicherung sind sie weg.</p>
+          <Button onClick={() => setEdit(null)}>Abbrechen</Button>
           <Button variant="outline" className="mt-3" onClick={async () => { const d = await loadAll(); await eraseAll(); go('/', { replace: true }); toast('Alles gelöscht', () => replaceAll(d)); }}>Alles löschen</Button>
         </Sheet>
       )}
@@ -100,21 +100,20 @@ export function GoalSheet({ settings, onClose }: { settings: Settings; onClose: 
   return (
     <Sheet title="Sparziel" onClose={onClose}>
       <div className="space-y-5">
-        <p className="text-muted">Bei größeren Wünschen siehst du dann, wie viel vom Ziel sie kosten.</p>
-        <Field label="Wofür sparst du?">{(id) => <TextInput id={id} value={name} onChange={setName} maxLength={30} placeholder="Zum Beispiel: Notgroschen" />}</Field>
-        <Field label="Wie viel brauchst du?">{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
-        <Field label="Gespart wird auf">{(id) => <select id={id} value={accountId} onChange={(e) => setAccount(e.target.value)} className={inputClass}><option value="">Kein bestimmtes Konto</option>{accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Field>
+        <Field label="Name">{(id) => <TextInput id={id} value={name} onChange={setName} maxLength={30} placeholder="Zum Beispiel Notgroschen" />}</Field>
+        <Field label="Betrag">{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
+        <Field label="Konto">{(id) => <select id={id} value={accountId} onChange={(e) => setAccount(e.target.value)} className={inputClass}><option value="">Kein bestimmtes Konto</option>{accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>}</Field>
         <Button disabled={!name.trim() || cents === 0} onClick={async () => { await updateSettings({ goal: { name: name.trim(), cents, ...(accountId ? { accountId } : {}) } }); onClose(); }}>Speichern</Button>
-        {g && <Button variant="text" className="!mt-2" onClick={async () => { await updateSettings({ goal: undefined }); onClose(); }}>Entfernen</Button>}
+        {g && <Button variant="text" className="!mt-2" onClick={async () => { await updateSettings({ goal: undefined }); onClose(); toast('Sparziel gelöscht', () => updateSettings({ goal: g })); }}>Löschen</Button>}
       </div>
     </Sheet>
   );
 }
 
 const GROUP_HINT: Record<CategoryGroup, string> = {
-  extra: 'Schön, aber nicht nötig. Danach fragt der Wochenrückblick.',
-  daily: 'Nötig, aber die Höhe bestimmst du.',
-  fixed: 'Zählt nicht in deine Woche.',
+  extra: 'Nicht nötig. Der Wochenrückblick fragt danach.',
+  daily: 'Nötig, aber unterschiedlich hoch.',
+  fixed: 'Zählt nicht zur Woche.',
   income: '',
 };
 
@@ -136,7 +135,7 @@ export function CategoriesScreen() {
             <ul className="divide-y divide-line">
               {list.map((c, i) => (
                 <li key={c.id} className="flex items-center">
-                  <button type="button" disabled={sorting} onClick={() => setEdit(c)} className="flex min-h-13 flex-1 items-center gap-3 text-left active:bg-sunk"><span className="text-muted"><CategoryIcon icon={c.icon} /></span>{c.name}</button>
+                  <button type="button" disabled={sorting} onClick={() => setEdit(c)} className="flex min-h-14 flex-1 items-center gap-3 text-left active:bg-sunk"><span className="text-muted"><CategoryIcon icon={c.icon} /></span>{c.name}</button>
                   {sorting && i > 0 && <IconButton label={`${c.name} nach oben`} className="-mr-3 text-muted" onClick={() => up(c, list[i - 1]!)}><ArrowUp size={20} aria-hidden /></IconButton>}
                 </li>
               ))}
@@ -163,7 +162,7 @@ function CategoryEditor({ c, onClose }: { c: Partial<Category>; onClose: () => v
     if (used) await db.categories.update(c.id!, { archived: true });
     else await db.categories.delete(c.id!);
     onClose();
-    toast(used ? 'Ausgeblendet. Alte Buchungen behalten sie.' : 'Kategorie gelöscht', () => db.categories.put(c as Category));
+    toast(used ? 'Kategorie ausgeblendet' : 'Kategorie gelöscht', () => db.categories.put(c as Category));
   };
   return (
     <Sheet title={c.id ? 'Kategorie bearbeiten' : 'Neue Kategorie'} onClose={onClose}>
