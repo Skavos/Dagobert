@@ -7,7 +7,9 @@ Eine persönliche Geld-App fürs Handy (PWA), gebaut um eine Idee: **Reibung vor
 - **Zurückblicken:** einmal pro Woche „Hat es sich gelohnt?“ und ein kurzer Blick auf den Kontostand.
 - **Zurücklegen:** Was du nicht ausgibst, kannst du gleich deinem Sparziel zuordnen.
 
-Alle Daten liegen nur im Browser des Geräts (IndexedDB). Es gibt keinen Server, kein Konto und kein Tracking; die Seite darf per Content-Security-Policy nichts an fremde Server senden.
+Alle Daten liegen im Browser des Geräts (IndexedDB). Es gibt keinen Server, kein Konto und kein Tracking; die Seite darf per Content-Security-Policy nichts an fremde Server senden.
+
+Ist Klarheit im selben Browser mit der eigenen Nextcloud verbunden, kommt von selbst eine Sicherung dorthin. Das Senden übernimmt Klarheits eingebettete Seite `sichern.html` unter derselben Adresse (`src/ui/cloudSync.ts`). Nur in eine Richtung, geladen wird nie von selbst.
 
 Warum die App so ist: [`docs/PSYCHOLOGIE.md`](docs/PSYCHOLOGIE.md). Was geprüft wurde: [`docs/UX-PRUEFUNG.md`](docs/UX-PRUEFUNG.md). Regeln fürs Weiterbauen: [`CLAUDE.md`](CLAUDE.md).
 

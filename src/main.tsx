@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './ui/index.css';
 import './ui/theme';
 import { App } from './ui/App';
+import { startCloudSync } from './ui/cloudSync';
 import { parseShared } from './core/pause';
 
 /** App-icon shortcuts and „Teilen → App“ arrive as a query; turn it into a route once. */
@@ -21,3 +22,6 @@ function openedWith(): void {
 openedWith();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 void navigator.storage?.persist?.();
+
+// The first screen comes first. After that the app saves itself to the own Nextcloud, if Klarheit is connected.
+setTimeout(startCloudSync, 1500);

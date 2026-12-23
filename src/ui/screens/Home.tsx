@@ -2,13 +2,16 @@ import { ChevronRight, DatabaseBackup, Gauge, NotebookPen, Settings as Gear, Wal
 import type { ReactNode } from 'react';
 import { euro, euroRound } from '../../core/money';
 import { frameWords, daysSinceEntry, toRate, weekHasRefund, weekSpend, weekToCheck, yardstick, isPriceChange } from '../../core/stats';
+import { cloudCares } from '../../core/cloud';
 import { isReady, wishLine } from '../../core/pause';
 import { DAY_MS, weekStart } from '../../core/time';
 import { updateSettings } from '../../db/repo';
+import { useCloud } from '../cloudSync';
 import { useData } from '../data';
 import { saveBackup } from '../files';
 import { go } from '../router';
 import { Button, Figure, IconButton, Section, TabPage, TextLink } from '../components/ui';
+import { CloudSign } from '../components/CloudSign';
 import { RecentTxs } from '../components/TxList';
 import { Band, Rosette } from '../components/Note';
 import { PlanLine } from '../components/Plan';
@@ -30,7 +33,7 @@ export function Home() {
     <TabPage
       title="Diese Woche"
       tone="week"
-      action={<IconButton label="Einstellungen" onClick={() => go('/einstellungen')}><Gear size={24} strokeWidth={1.75} aria-hidden /></IconButton>}
+      action={<><CloudSign onOpen={() => go('/einstellungen')} className="-mr-1" /><IconButton label="Einstellungen" onClick={() => go('/einstellungen')}><Gear size={24} strokeWidth={1.75} aria-hidden /></IconButton></>}
       hero={
         <>
           <Figure>{euro(spent)}</Figure>
@@ -58,6 +61,7 @@ export function Home() {
 /** At most one request at a time, most useful first. */
 function Prompt() {
   const d = useData();
+  const cloud = useCloud();
   const { txs, wishes, now, today, settings, cats } = d;
 
   const ready = wishes.filter((w) => isReady(w, now)).sort((a, b) => a.decideAt - b.decideAt)[0];
@@ -95,10 +99,11 @@ function Prompt() {
   }
   if (now - (settings.backupHintAt ?? 0) < 14 * DAY_MS) return null;
   const since = settings.lastBackupAt ? now - settings.lastBackupAt : null;
+  if (cloudCares(cloud)) return null;
   if ((since === null && txs.length >= 20) || (since !== null && since > 30 * DAY_MS)) {
     return (
       <Card onOpen={async () => { if (await saveBackup()) toast('Sicherung gespeichert'); }} action="Sicherung speichern" icon={<Sign Icon={DatabaseBackup} />} onDismiss={() => updateSettings({ backupHintAt: Date.now() })}>
-        <strong className="block leading-snug">Sicherung</strong>Deine Daten liegen nur auf diesem Handy.
+        <strong className="block leading-snug">Sicherung</strong>{since === null ? 'Deine Daten liegen nur auf diesem Handy.' : 'Die letzte ist über einen Monat her.'}
       </Card>
     );
   }

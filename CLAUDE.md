@@ -19,7 +19,7 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 3. Keine Hürden, Rückfragen oder Bewertungen beim Eintragen einer Ausgabe.
 4. Keine Schuldtexte, kein Rot für Ausgaben, keine Streaks, Punkte, Badges oder Konfetti.
 5. Höchstens **ein** Hinweis gleichzeitig auf dem Start (Reihenfolge in `Home.tsx`, `Prompt`). Jeder außer „Willst du es noch?“ lässt sich wegklicken.
-6. Keine fremden Server, kein Tracking. Die CSP in `vite.config.ts` nicht lockern.
+6. Keine fremden Server, kein Tracking. Die CSP in `vite.config.ts` nicht lockern. Einzige Ausnahme, vom Nutzer gewünscht: die Sicherung in die eigene Nextcloud. Sie sendet nicht Dagobert, sondern Klarheits eingebettete Seite (`cloudSync.ts`), nur in eine Richtung.
 7. Keine echten Finanzdaten, Bank- oder Arbeitgebernamen in Repo, Tests oder Screenshots.
 
 ## UX-Regeln
@@ -48,6 +48,6 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 - Vite, React, TypeScript strict, Tailwind 4, Dexie, Zod, Lucide, vite-plugin-pwa, Vitest.
 - `src/core` reine Logik ohne React (Tests Pflicht) · `src/db` Dexie · `src/ui` Oberfläche.
 - Beträge immer als ganze Cent, Tage als lokale `YYYY-MM-DD`-Strings.
-- `DB_NAME` und Backup-Format nie ändern. Schema nur über neue `version()`, nie destruktiv.
+- `DB_NAME` und Backup-Format nie ändern, Klarheit liest sie (`src/utils/apps.js` dort). Schema nur über neue `version()`, nie destruktiv.
 - Geld zurück = Einnahme auf einer Ausgaben-Kategorie; senkt diese Kategorie.
 - Vor jedem Commit: `npm test`, `npm run build`, Verbote geprüft.

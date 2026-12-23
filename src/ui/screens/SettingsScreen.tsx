@@ -3,8 +3,10 @@ import { ArrowUp, Plus } from 'lucide-react';
 import type { Category, CategoryGroup, Settings } from '../../core/types';
 import { GROUP_LABEL } from '../../core/categories';
 import { centsToInput, euro, euroRound, parseCents } from '../../core/money';
+import { cloudText } from '../../core/cloud';
 import { dayKey, dayLabel } from '../../core/time';
 import { APP_NAME } from '../../config';
+import { useCloud } from '../cloudSync';
 import { db } from '../../db/db';
 import { eraseAll, loadAll, newId, replaceAll, updateSettings } from '../../db/repo';
 import { useData } from '../data';
@@ -23,6 +25,7 @@ export function SettingsScreen() {
   const ask = useRoute().query.has('budget');
   const [edit, setEdit] = useState<Edit>(ask ? 'limit' : null);
   const [theme, pickTheme] = useState<ThemeChoice>(getTheme);
+  const cloud = useCloud();
   const [safe, setSafe] = useState<boolean | null>(null);
   const ivy = useRef<HTMLInputElement>(null);
   const backup = useRef<HTMLInputElement>(null);
@@ -49,7 +52,7 @@ export function SettingsScreen() {
       </Section>
 
       <Section title="Sicherung">
-        <p className="text-muted">Deine Daten liegen nur auf diesem Gerät. {settings.lastBackupAt ? `Letzte Sicherung: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : 'Es gibt noch keine Sicherung.'}{safe === false && ' Installiere die App auf dem Startbildschirm, damit der Browser nichts löscht.'}</p>
+        <p className="text-muted">{cloudText(cloud, 'Dagobert', 'Deine Daten liegen nur auf diesem Gerät.')}{cloud.at === undefined && (settings.lastBackupAt ? ` Letzte Sicherung: ${dayLabel(dayKey(new Date(settings.lastBackupAt)), today)}.` : ' Es gibt noch keine Sicherung.')}{safe === false && ' Installiere die App auf dem Startbildschirm, damit der Browser nichts löscht.'}</p>
         <Button className="mt-4" onClick={async () => { if (await saveBackup()) toast('Sicherung gespeichert'); }}>Sicherung speichern</Button>
       </Section>
 
