@@ -5,6 +5,14 @@ Persönliche Geld-App (Android-PWA, GitHub Pages) für **einen** Nutzer. UI deut
 ## Leitidee
 **Reibung vor dem Kaufen, keine beim Eintragen.** Bewusst werden durch Warten, Selbst-Eintippen und Zurückblicken. Begründungen und Quellen: `docs/PSYCHOLOGIE.md`.
 
+## Vor jeder Änderung: lohnt sie sich?
+Gilt für jede Änderung an der App, auch wenn der Nutzer sie selbst vorschlägt, und für eigene Vorschläge. „Never change a running system“: Was läuft, bleibt, wenn der Nutzen nicht klar größer ist. Vor dem Bauen prüfen:
+1. **Zweck:** Hilft sie dem, wofür die App da ist, oder schadet sie ihm?
+2. **Risiko:** Was könnte dabei kaputtgehen (Daten, Bedienung, Offline, Updates)?
+3. **Aufwand:** Lohnt sie sich, obwohl die App dadurch komplexer wird? Geht es einfacher oder ganz ohne?
+
+Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, dann den Nutzer entscheiden lassen. Spricht nichts dagegen: einfach machen, ohne Rückfrage.
+
 ## Verbote (Konflikt melden, nicht still umsetzen)
 1. Kein Bank-Import und keine Vorschläge oder Wiederholen-Knöpfe für **Ausgaben**. Ausnahmen: einmaliger Umzug aus Ivy Wallet, regelmäßige Fixkosten.
 2. Während der Woche nie „noch X € übrig“ und nie „du könntest dir mehr leisten“ (`yardstick`). Das Wochenbudget steht in Worten und als Wellenband. Einen Rest nennt erst der Wochenrückblick.
