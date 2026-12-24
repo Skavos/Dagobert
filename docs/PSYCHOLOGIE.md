@@ -1,6 +1,6 @@
-# Warum die App so ist
+# Psychologie: Studien und wofür sie stehen
 
-Stand Dezember 2026. **Wie belastbar das ist:** Die Studien wurden über Suche, Abstracts und Zusammenfassungen geprüft, nicht im Volltext gelesen. Effekte solcher Eingriffe sind meist klein bis mittel. Ob es bei dir wirkt, zeigen erst deine eigenen Zahlen.
+Was daraus nicht übernommen wurde, steht in [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md). Stand Dezember 2026. **Wie belastbar das ist:** Die Studien wurden über Suche, Abstracts und Zusammenfassungen geprüft, nicht im Volltext gelesen. Effekte solcher Eingriffe sind meist klein bis mittel. Ob es bei dir wirkt, zeigen erst deine eigenen Zahlen.
 
 | Befund | Belastbarkeit | Umsetzung |
 |---|---|---|
@@ -23,18 +23,6 @@ Stand Dezember 2026. **Wie belastbar das ist:** Die Studien wurden über Suche, 
 | Buchgewinne an der Börse erhöhen Ausgaben, vor allem bei wenig Vermögen. [Di Maggio, Kermani & Majlesi 2020](https://www.ifn.se/media/1xllmgnu/2020-di-maggio-kermani-majlesi-stock-market-returns-and-consumption-accepted.pdf) | gut (schwedische Haushalte) | Aktien und Gespartes stecken nicht in der großen Zahl unter Konten |
 | Am Anfang motiviert der erreichte Teil, später die Reststrecke. [Koo & Fishbach 2012](https://econpapers.repec.org/RePEc:oup:jconrs:doi:10.1086/663827) | mittel | Sparziel: „Schon …“, ab der Hälfte „Nur noch …“ |
 
-## Aus der zweiten Studiensammlung bewusst nicht übernommen
-
-| Vorschlag | Warum nicht |
-|---|---|
-| Automatischer Bankabruf mit Wisch-Bestätigung | siehe unten; ein direkter Vergleich mit Eintippen fehlt auch dort |
-| „Safe-to-Spend“-Zahl, auch als Spanne | Eine Spanne schwächt den Effekt laut Studie ab, Worte vermeiden ihn ganz. Umstellbar, falls die Worte im Alltag zu ungenau sind |
-| Notfall-Reserve im Budget | half in mehreren Studien, eine [Nachprüfung](https://studenttheses.uu.nl/handle/20.500.12932/44466) beim Essen fand nichts; ein weiterer Topf macht die App voller. Stattdessen abgestufte Worte nach dem Überschreiten |
-| Gesperrte Sparziele, 48-Stunden-Sperren | Die App hat keinen Zugriff aufs Konto, eine Sperre wäre nur Schein |
-| Nachfrage bei Geldeingängen („House-Money“) | im Alltag [schwächer als im Labor](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12272607/); der Dauerauftrag am Gehaltstag deckt das Wichtigste ab |
-| Push-Nachrichten | ohne Server nicht zuverlässig, und Hinweise nutzen sich ab |
-| Fragebogen „Geldtyp“ zum Start | ein Nutzer, das Ziel ist bekannt |
-
 ## Prüfung gegen sieben bekannte Bumerang-Effekte
 
 | Effekt | Stand |
@@ -46,12 +34,6 @@ Stand Dezember 2026. **Wie belastbar das ist:** Die Studien wurden über Suche, 
 | Vergleich mit anderen | nur mit den eigenen früheren Wochen |
 | Punkte und Serien | keine |
 | Zu viele Hinweise | in der Simulation 20 an 54 Tagen, nie zwei zugleich |
-
-## Bank-Sync: bewusst nein
-
-1. Er nimmt genau den Moment weg, um den es geht: das eigene Eintippen.
-2. Für Privatpersonen gibt es keine einfache Schnittstelle. Der Weg führt über lizenzierte Dienste; ein Browser ohne Server könnte die Zugangsschlüssel nicht sicher aufbewahren.
-3. Was vergessen wurde, fängt der Blick auf den Kontostand auf: eine Zahl, eine Buchung „Nicht eingetragen“.
 
 ## Eigene Annahmen, noch nicht belegt
 
