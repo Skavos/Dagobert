@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+/* `active:` also means „under the finger“: a quick tap is over before the browser sets :active (press.ts). */
+@custom-variant active (&:is(:active, [data-down]));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -85,7 +88,39 @@ dialog.sheet {
 dialog.sheet::backdrop {
   background: rgb(0 0 0 / 0.5);
 }
+/* What does something gives way like a stamp on paper, at once, and only the way back takes time. */
+@utility stamp {
+  transition: scale 130ms ease-out;
+  &[data-down] {
+    scale: 0.96;
+    transition-duration: 0ms;
+  }
+}
+
+/* Keys lie side by side without a gap: only the sign on them gives way. */
+@utility key {
+  & > * {
+    transition: scale 130ms ease-out;
+  }
+  &[data-down] > * {
+    scale: 0.8;
+    transition-duration: 0ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp[data-down],
+  .key[data-down] > * {
+    scale: 1;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  /* The ink prints on from where the band stood before, so that one sees what has just changed. */
+  .print {
+    transition:
+      clip-path 700ms cubic-bezier(0.3, 0.6, 0.2, 1),
+      translate 700ms cubic-bezier(0.3, 0.6, 0.2, 1);
+  }
   dialog.sheet[open] {
     animation: sheet-in 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }

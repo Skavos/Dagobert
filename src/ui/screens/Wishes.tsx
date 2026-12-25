@@ -155,7 +155,7 @@ function Facts({ facts }: { facts: string[] }) {
   return (
     <div aria-live="polite">
       {facts.length > 0 && (
-        <ul className="mt-5 border-l-[6px] border-note-ink pl-4">
+        <ul className="mt-5">
           {facts.map((f) => <li key={f} className="text-xl font-bold leading-snug">{f}</li>)}
         </ul>
       )}

@@ -27,7 +27,7 @@ export function ToastHost() {
         <div key={t.id} className="toast-in flex min-h-12 items-center gap-2 rounded-[3px] bg-ink py-1 pl-4 pr-2 text-[0.9375rem] text-bg">
           <span className="py-2 pr-2">{t.text}</span>
           {t.undo && (
-            <button className="pointer-events-auto min-h-11 shrink-0 px-3 font-bold underline underline-offset-4" onClick={() => { void t.undo?.(); set(null); }}>
+            <button className="pointer-events-auto min-h-11 shrink-0 px-3 font-bold underline underline-offset-4 active:opacity-60" onClick={() => { void t.undo?.(); set(null); }}>
               Rückgängig
             </button>
           )}

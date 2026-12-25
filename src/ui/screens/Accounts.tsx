@@ -85,7 +85,7 @@ export function Accounts() {
           <button type="button" onClick={() => setGoalOpen(true)} className="block w-full border-b border-line pb-4 pt-3 text-left active:bg-sunk">
             <span className="flex items-center gap-3"><span className="min-w-0 flex-1 truncate">Sparziel {goal.name}</span><ChevronRight size={20} className="shrink-0 text-muted" aria-hidden /></span>
             <span className="mb-2 block text-sm text-muted">{hidden ? '••••' : saved === null ? euroRound(goal.cents) : goalWords(saved, goal.cents)}</span>
-            {saved !== null && <Band value={hidden ? undefined : saved / goal.cents} />}
+            {saved !== null && <Band name="goal" value={hidden ? undefined : saved / goal.cents} />}
           </button>
         ) : <RowLink onClick={() => setGoalOpen(true)}>Sparziel</RowLink>}
         <RowLink onClick={() => go('/fixkosten')}>Regelmäßige Buchungen</RowLink>

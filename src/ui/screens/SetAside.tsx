@@ -34,7 +34,7 @@ export function SetAside({ cents: offered, fallback, forWeek }: { cents: number;
       <Field label="Betrag" hint={`Von ${route.from.name} nach ${route.to.name}`}>{(id) => <MoneyInput id={id} value={text} onChange={setText} />}</Field>
       {forGoal && !settings.hideBalances && cents > 0 && (
         <div className="mt-6">
-          <Band value={(saved + cents) / forGoal.cents} />
+          <Band from={saved / forGoal.cents} value={(saved + cents) / forGoal.cents} />
           <p className="mt-2" aria-live="polite">Sparziel {forGoal.name}, danach {goalWords(saved + cents, forGoal.cents).replace(/^./, (c) => c.toLowerCase())}</p>
         </div>
       )}

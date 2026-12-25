@@ -37,13 +37,13 @@ function Nav({ active }: { active: string }) {
               aria-current={active === t.path ? 'page' : undefined}
               onClick={() => active !== t.path && go(`/${t.path}`, { replace: active !== '' })}
               data-tone={t.tone}
-              className={`flex h-full flex-col items-center justify-center gap-1 text-[min(0.875rem,3.7vw)] ${active === t.path ? 'bg-note font-bold text-note-ink' : 'text-muted'}`}
+              className={`flex h-full flex-col items-center justify-center gap-1 text-[min(0.875rem,3.7vw)] ${active === t.path ? 'bg-note font-bold text-note-ink' : 'text-muted active:bg-sunk'}`}
             >
               <t.Icon size={24} strokeWidth={active === t.path ? 2.25 : 1.75} aria-hidden />
               <span>{t.label}{t.path === 'warten' && ready && <span className="sr-only">, bereit zur Entscheidung</span>}</span>
             </button>
           ) : (
-            <button key="plus" type="button" aria-label="Ausgabe eintragen" onClick={() => go('/neu')} className="flex h-full items-center justify-center bg-accent text-accent-ink active:opacity-85">
+            <button key="plus" type="button" aria-label="Ausgabe eintragen" onClick={() => go('/neu')} className="key flex h-full items-center justify-center bg-accent text-accent-ink active:opacity-80">
               <Plus size={32} aria-hidden />
             </button>
           ),

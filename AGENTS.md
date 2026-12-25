@@ -58,6 +58,7 @@ Der Nutzer mag dieses Aussehen sehr, also nicht umbauen.
 - **Eine Tinte, vier Scheine:** Gelb = Woche und Ausgabe, Rosa = Wünsche, Grün = Rückblick und Einnahme, Blau = Konten und Sparen (`data-tone`). Pro Seite ein Schein oben mit einer großen Zahl, darunter nur Linien und Text.
 - **Kontrast:** Abril Fatface nur für große Geldbeträge und den App-Namen, sonst Familjen Grotesk. Volle Tinte (dunkel: Gelb) = Hauptaktion, Gewähltes hat die Farbe des Scheins, gleichwertige Alternativen sind umrandet, Auswege sind Text.
 - **Wiederholung:** Wellenband = Anteil (Budget, Ziel). Rosette = Wunsch, zeichnet sich beim Warten fertig, Muster aus der ID (`guilloche.ts`). Ornament ohne Aussage nur als Rand des Scheins. Ein Symbol hat eine Bedeutung.
+- **Bewegung:** Was etwas tut, gibt unter dem Finger nach wie ein Stempel (`press.ts`). Das Wellenband druckt vom alten zum neuen Stand weiter, nur wenn sich etwas geändert hat (`Band`). Kein Ton.
 - **Ausrichtung:** eine linke Kante, Beträge an einer rechten Kante. Listenzeilen überall gleich: Symbol, Name, Betrag in einer Größe. **Nähe:** 40 px zwischen Abschnitten, wenige px innerhalb.
 - Keine Karten mit Schatten, keine Pillen, keine Verläufe. Ecken höchstens 3 px.
 - Text ≥ 7:1, Umrisse ≥ 3:1 (Test). Tippziele ≥ 44 px. Bedienbar bei 360 × 640 und 200 % Schrift.

@@ -42,7 +42,7 @@ export function Home() {
               : ref ? (ref.kind === 'typical' ? `Typisch sind etwa ${euroRound(ref.cents)} pro Woche` : `Dein Einkommen reicht für etwa ${euroRound(ref.cents)} pro Woche`)
               : 'für Alltag und Extras'}
           </p>
-          <div className="-mx-5"><Band value={limit ? spent / limit : undefined} /></div>
+          <div className="-mx-5"><Band name={monday} value={limit ? spent / limit : undefined} /></div>
         </>
       }
     >

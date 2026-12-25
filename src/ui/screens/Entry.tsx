@@ -169,9 +169,9 @@ export function Entry({ txId, wishId }: { txId?: string; wishId?: string | null 
             type="button"
             aria-label={k === 'back' ? 'Letzte Ziffer löschen' : k === ',' ? 'Komma' : k}
             onClick={() => setAmount((v) => pressKey(v, k))}
-            className="flex h-[clamp(44px,6.4dvh,56px)] items-center justify-center border-b border-r border-line font-num text-2xl active:bg-sunk nth-[3n]:border-r-0"
+            className="key flex h-[clamp(44px,6.4dvh,56px)] items-center justify-center border-b border-r border-line font-num text-2xl active:bg-sunk nth-[3n]:border-r-0"
           >
-            {k === 'back' ? <Delete size={24} strokeWidth={1.75} aria-hidden /> : k}
+            {k === 'back' ? <Delete size={24} strokeWidth={1.75} aria-hidden /> : <span>{k}</span>}
           </button>
         ))}
       </div>
@@ -253,7 +253,7 @@ function Grid({ items, value, onPick, label }: { items: { id: string; name: stri
           type="button"
           aria-pressed={c.id === value}
           onClick={() => onPick(c.id)}
-          className={`flex min-h-17 flex-col items-center justify-center gap-1 rounded-[3px] px-0.5 py-1.5 text-center text-[min(0.875rem,3.6vw)] ${c.id === value ? `font-bold ${CHOSEN}` : 'active:bg-sunk'}`}
+          className={`stamp flex min-h-17 flex-col items-center justify-center gap-1 rounded-[3px] px-0.5 py-1.5 text-center text-[min(0.875rem,3.6vw)] ${c.id === value ? `font-bold ${CHOSEN}` : 'active:bg-sunk'}`}
         >
           <CategoryIcon icon={c.icon} />
           <span className="line-clamp-2 w-full hyphens-auto break-words leading-tight">{c.name}</span>

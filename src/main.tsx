@@ -4,6 +4,7 @@ import './ui/index.css';
 import './ui/theme';
 import { App } from './ui/App';
 import { startCloudSync } from './ui/cloudSync';
+import { setUpPress } from './ui/press';
 import { parseShared } from './core/pause';
 
 /** App-icon shortcuts and „Teilen → App“ arrive as a query; turn it into a route once. */
@@ -20,6 +21,7 @@ function openedWith(): void {
 }
 
 openedWith();
+setUpPress();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 void navigator.storage?.persist?.();
 

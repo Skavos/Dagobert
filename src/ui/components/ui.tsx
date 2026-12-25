@@ -13,9 +13,9 @@ export function Button({ variant = 'primary', className, ...p }: ButtonHTMLAttri
       type="button"
       {...p}
       className={cx(
-        'flex min-h-13 w-full items-center gap-2 rounded-[3px] py-3 text-left text-[1.0625rem] font-bold leading-tight',
+        'stamp flex min-h-13 w-full items-center gap-2 rounded-[3px] py-3 text-left text-[1.0625rem] font-bold leading-tight',
         variant !== 'text' && 'px-4',
-        variant === 'primary' && 'bg-accent text-accent-ink active:opacity-85 disabled:bg-sunk disabled:text-muted',
+        variant === 'primary' && 'bg-accent text-accent-ink active:opacity-80 disabled:bg-sunk disabled:text-muted',
         variant === 'outline' && 'border-[1.5px] border-ink active:bg-sunk',
         variant === 'text' && 'underline decoration-[1.5px] underline-offset-4 active:bg-sunk',
         className,
@@ -37,7 +37,7 @@ export function Chip({ on, children, className, ...p }: ButtonHTMLAttributes<HTM
       type="button"
       aria-pressed={on}
       {...p}
-      className={cx('flex min-h-12 items-center justify-center gap-1.5 rounded-[3px] border-[1.5px] px-4 text-base', on ? `border-ink font-bold ${CHOSEN}` : 'border-line-strong active:bg-sunk', className)}
+      className={cx('stamp flex min-h-12 items-center justify-center gap-1.5 rounded-[3px] border-[1.5px] px-4 text-base', on ? `border-ink font-bold ${CHOSEN}` : 'border-line-strong active:bg-sunk', className)}
     >
       {children}
     </button>

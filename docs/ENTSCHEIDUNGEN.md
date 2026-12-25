@@ -20,6 +20,9 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Kleine Beträge werden gebündelt gefragt („3-mal Kaffee, zusammen 11,70 €“) | Gerade sie werden oft bereut, wurden aber nie hinterfragt. |
 | Aussehen „Geldschein“ | Nutzer mag es sehr. Macht Zahlungen vielleicht spürbarer, das ist aber nicht getestet. |
 | Sicherung in die eigene Nextcloud über Klarheit, nur in eine Richtung | Nutzer: nichts von Hand sichern müssen, und nie ein alter Stand über einem neuen. |
+| Das Wellenband druckt vom alten zum neuen Stand weiter | Nach dem Eintragen springt die Seite um, und dass sich das Band verändert hat, fiel nicht auf. Jetzt sieht man, was die Ausgabe ausmacht, ohne Wertung und ohne Wartezeit. Beim Zurücklegen wächst es bis dahin, wo das Sparziel danach steht: Nicht kaufen zahlt sich so sofort sichtbar aus. Sofortige Belohnungen halten eher bei einem Vorhaben als ferne ([Woolley und Fishbach](https://www.chicagobooth.edu/media-relations-and-communications/press-releases/implement-immediate-rewards-as-you-pursue-that-long-term-goal), fünf Untersuchungen, keine zu Bewegung am Bildschirm). |
+| Knöpfe antworten sofort auf den Finger (`press.ts`) | Gemessen mit einem Tipp von 60 ms: Vorher war in Firefox nichts zu sehen. Am besten wirkt eine Antwort nach 30 bis 85 ms ([Kaaresoja 2016](https://theses.gla.ac.uk/7075/)). |
+| Kein Ton | Beim Bezahlen steigert ein Ton das Gefühl von Kontrolle, aber auch den Schmerz beim Ausgeben ([Li, Huang und Zhan 2024](https://psycnet.apa.org/record/2024-88027-001)). Eintragen soll leicht bleiben. Töne aus dem Browser achten außerdem nicht auf „lautlos“, und eingetragen wird oft an der Kasse. |
 
 ## Kein Bankabruf
 
@@ -42,6 +45,8 @@ Was entschieden wurde und warum, damit es nicht noch einmal ausprobiert wird. Re
 | Kursabruf, Rendite in Prozent, Erinnerung an den Kurs | häufiges Hinsehen verleitet zu schlechteren Entscheidungen |
 | Aufrunden beim Kaufen | kann Ausgaben erhöhen, Sparen wirkt dann als Freibrief |
 | APK statt PWA | Die App würde leer starten, Updates und die Nextcloud-Sicherung gingen nicht mehr von selbst. |
+| Konfetti oder ein Stempel „Nicht gekauft“ | Das wäre Lob vom Bildschirm. Das wachsende Sparziel zeigt dasselbe mit einer Zahl, die stimmt. |
+| Dicker Balken links neben „Etwa 6 Stunden Arbeit“ | sah nach KI aus, Größe und Schriftstärke reichen |
 
 ## Fehler, die nicht wiederkommen dürfen
 

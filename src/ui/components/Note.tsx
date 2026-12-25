@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { band, rosette, seed } from '../../core/guilloche';
 
 export type Tone = 'week' | 'wish' | 'look' | 'bank';
@@ -21,25 +21,42 @@ const W = 360;
 const H = 30;
 const LINES = band(W, H, 9);
 
+/** What each band showed last while the app has been open. */
+const printed = new Map<string, number>();
+const share = (v: number | undefined) => Math.min(1, Math.max(0, v ?? 0));
+
 /**
  * The wave band is the scale: what is used up is printed in ink. Without a value it is only the
  * edge of the note. The words next to it say the same for everyone who does not see it.
+ *
+ * It prints on from `from`, or from what the band called `name` showed last. So a purchase and money
+ * put aside can be seen moving; a band that did not change stands still.
  */
-export function Band({ value }: { value?: number | undefined }) {
-  const id = useId();
-  const part = Math.min(1, Math.max(0, value ?? 0));
-  const paths = LINES.map((d, i) => <path key={i} d={d} vectorEffect="non-scaling-stroke" />);
+export function Band({ value, name, from }: { value?: number | undefined; name?: string; from?: number }) {
+  const part = share(value);
+  const ink = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(() => share(from ?? (name && value !== undefined ? printed.get(name) : undefined) ?? value));
+  useLayoutEffect(() => {
+    // The old state has to be laid out once, or there is nothing to move from.
+    ink.current?.getBoundingClientRect();
+    setShown(part);
+    if (name && value !== undefined) printed.set(name, part);
+  }, [part, name, value]);
+  const waves = (stroke: string, width: number) => (
+    <svg className="block h-7.5 w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" fill="none" stroke={stroke} strokeWidth={width}>
+      {LINES.map((d, i) => <path key={i} d={d} vectorEffect="non-scaling-stroke" />)}
+    </svg>
+  );
   return (
-    <svg aria-hidden className="block h-7.5 w-full" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" fill="none">
-      <g stroke="var(--note-line)" strokeWidth="0.9">{paths}</g>
-      {part > 0 && (
+    <div aria-hidden className="relative overflow-hidden">
+      {waves('var(--note-line)', 0.9)}
+      {(part > 0 || shown > 0) && (
         <>
-          <clipPath id={id}><rect width={W * part} height={H} /></clipPath>
-          <g clipPath={`url(#${id})`} stroke="var(--note-ink)" strokeWidth="1.9">{paths}</g>
-          <path d={`M${Math.min(W - 1, W * part)} 0V${H}`} stroke="var(--note-ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <div ref={ink} className="print absolute inset-0" style={{ clipPath: `inset(0 ${100 - shown * 100}% 0 0)` }}>{waves('var(--note-ink)', 1.9)}</div>
+          <div className="print absolute inset-y-0 -left-0.5 w-full border-l-2 border-note-ink" style={{ translate: `${shown * 100}% 0` }} />
         </>
       )}
-    </svg>
+    </div>
   );
 }
 
